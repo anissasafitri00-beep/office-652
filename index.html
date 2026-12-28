@@ -1,24 +1,1607 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      name="description"
-      content="AI chat agent built with Cloudflare Agents"
-    />
-    <title>Agent Starter</title>
-    <link rel="icon" href="/favicon.ico" />
-    <script>
-      (() => {
-        const mode = localStorage.getItem("theme") || "light";
-        document.documentElement.setAttribute("data-mode", mode);
-        document.documentElement.style.colorScheme = mode;
-      })();
-    </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/client.tsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kantor AI 3D — office-652</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #e6edf2;
+      color: #1f2937;
+      overflow: hidden;
+    }
+    #viewport3d {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    #viewport3d:active {
+      cursor: grabbing;
+    }
+    #viewport3d canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    .agent-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      z-index: 10;
+      white-space: nowrap;
+    }
+    .agent-label:hover {
+      transform: translate(-50%, -108%) scale(1.04);
+      z-index: 20;
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col select-none">
+
+  <!-- Header -->
+  <header class="h-14 px-3 sm:px-4 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 z-30 shadow-sm">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm">
+        AI
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold text-slate-800 truncate">Kantor AI 3D</h1>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+            office-652
+          </span>
+        </div>
+        <p class="hidden md:block text-[11px] text-slate-500 truncate">Seret untuk putar kamera 3D &bull; Scroll untuk zoom &bull; Klik agen untuk instruksi</p>
+      </div>
+    </div>
+
+    <div class="hidden lg:flex items-center gap-2 text-xs">
+      <div class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <span class="text-slate-500">Aktif:</span>
+        <span id="statActive" class="font-semibold text-slate-800">12</span>
+      </div>
+      <div class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+        <span class="text-amber-700">Bekerja:</span>
+        <span id="statWorking" class="font-semibold text-amber-900">0</span>
+      </div>
+      <div class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 flex items-center gap-1.5">
+        <span class="text-blue-700">Selesai:</span>
+        <span id="statDone" class="font-semibold text-blue-900">0</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnAutoSim" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100">
+        Auto: ON
+      </button>
+      <button id="btnNewTaskModal" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition-colors">
+        + Tugas
+      </button>
+      <button id="btnToggleSidebar" type="button" class="lg:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
+        Panel
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex relative overflow-hidden">
+
+    <!-- 3D Office Viewport -->
+    <main class="flex-1 relative bg-gradient-to-b from-[#d8e3ec] to-[#edf2f6] overflow-hidden">
+      <div id="viewport3d"></div>
+      <div id="labelLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+      <!-- Room Chips -->
+      <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none max-w-[75%] z-20">
+        <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200/80 shadow-sm backdrop-blur-sm">Lobby &amp; Komando</span>
+        <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200/80 shadow-sm backdrop-blur-sm">Ruang Riset</span>
+        <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200/80 shadow-sm backdrop-blur-sm">Operasi &amp; Coding</span>
+        <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200/80 shadow-sm backdrop-blur-sm">Arsip &amp; Server</span>
+      </div>
+
+      <!-- Camera Controls -->
+      <div class="absolute bottom-3 left-3 flex items-center gap-1 bg-white/95 border border-slate-200 rounded-xl p-1 shadow-md z-20 backdrop-blur-sm">
+        <button id="btnZoomOut" type="button" title="Perkecil" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-base flex items-center justify-center">−</button>
+        <button id="btnCamIso" type="button" title="Sudut isometrik" class="px-2.5 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-medium text-xs">Isometrik</button>
+        <button id="btnCamTop" type="button" title="Sudut atas" class="px-2.5 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-medium text-xs">Atas</button>
+        <button id="btnZoomIn" type="button" title="Perbesar" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-base flex items-center justify-center">+</button>
+      </div>
+
+      <!-- Hint Pill -->
+      <div class="hidden sm:flex items-center gap-2 absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-white/90 border border-slate-200 shadow-sm text-[11px] text-slate-600 z-20 backdrop-blur-sm pointer-events-none">
+        <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span>
+        <span>Seret putar 3D &bull; Scroll zoom &bull; Klik karakter agen</span>
+      </div>
+    </main>
+
+    <!-- Right Sidebar -->
+    <aside id="sidePanel" class="w-full sm:w-96 lg:w-[370px] bg-white border-l border-slate-200 flex flex-col shrink-0 z-40 absolute lg:relative inset-y-0 right-0 transform translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-xl lg:shadow-none">
+
+      <div class="flex border-b border-slate-200 bg-slate-50 px-2 pt-2 gap-1 shrink-0">
+        <button data-tab="chat" class="side-tab flex-1 py-2 text-[11px] font-semibold rounded-t-lg border-b-2 border-slate-900 text-slate-900 bg-white">
+          Chat
+        </button>
+        <button data-tab="docs" class="side-tab flex-1 py-2 text-[11px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          Dokumen (<span id="tabDocCount">1</span>)
+        </button>
+        <button data-tab="tasks" class="side-tab flex-1 py-2 text-[11px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          Tugas (<span id="tabTaskCount">0</span>)
+        </button>
+        <button id="btnCloseSidebar" type="button" class="lg:hidden px-2.5 py-2 text-xs text-slate-500 hover:text-slate-800">✕</button>
+      </div>
+
+      <!-- Tab: Chat -->
+      <div id="panelChat" class="flex-1 flex flex-col overflow-hidden">
+        <div id="agentRoster" class="p-2.5 border-b border-slate-100 flex gap-1.5 overflow-x-auto scrollbar-thin shrink-0 bg-white"></div>
+        <div id="selectedAgentHeader" class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0"></div>
+        <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 scrollbar-thin bg-[#f8fafc]"></div>
+        <div id="quickPrompts" class="px-3 py-2 border-t border-slate-100 bg-white flex gap-1.5 overflow-x-auto scrollbar-thin shrink-0"></div>
+        <form id="chatForm" class="p-2.5 border-t border-slate-200 bg-white flex items-center gap-1.5 shrink-0">
+          <button id="btnChatUpload" type="button" title="Upload dokumen" class="w-8 h-8 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-600 text-sm flex items-center justify-center shrink-0">📎</button>
+          <input id="chatInput" type="text" placeholder="Tulis instruksi untuk agen..." class="flex-1 min-w-0 px-2.5 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400" />
+          <button type="submit" class="px-3 py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold transition-colors shrink-0">
+            Kirim
+          </button>
+        </form>
+      </div>
+
+
+      <!-- Tab: Dokumen & WhatsApp -->
+      <div id="panelDocs" class="hidden flex-1 flex flex-col overflow-hidden bg-[#f8fafc]">
+        <input id="docFileInput" type="file" accept=".txt,.md,.csv,.json,.html,.xml,.log" class="hidden" />
+        <div class="p-2.5 bg-white border-b border-slate-200 flex items-center gap-1.5 shrink-0">
+          <button id="btnUploadDoc" type="button" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold">
+            Upload File
+          </button>
+          <button id="btnNewDoc" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold">
+            + Baru
+          </button>
+        </div>
+
+        <!-- WhatsApp Number -->
+        <div class="px-2.5 py-2 bg-emerald-50/70 border-b border-emerald-200/70 flex items-center gap-1.5 shrink-0">
+          <span class="text-[10px] font-bold text-emerald-800 shrink-0">WA:</span>
+          <input id="waNumberInput" type="tel" placeholder="62812xxxxxxxx" class="flex-1 min-w-0 px-2 py-1 text-[11px] rounded border border-emerald-300 bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+          <button id="btnSaveWa" type="button" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold shrink-0">Simpan</button>
+        </div>
+
+        <!-- Document Selector Pills -->
+        <div id="docListBar" class="px-2.5 py-2 border-b border-slate-200 bg-white flex gap-1.5 overflow-x-auto scrollbar-thin shrink-0"></div>
+
+        <!-- Editor -->
+        <div class="flex-1 flex flex-col p-2.5 gap-2 overflow-hidden">
+          <input id="docTitleInput" type="text" placeholder="Judul dokumen..." class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-400" />
+          <textarea id="docContentInput" placeholder="Tempel teks dokumen, upload file, atau minta agen membuatkan draf..." class="flex-1 w-full p-2.5 rounded-lg border border-slate-300 bg-white text-xs leading-relaxed text-slate-700 resize-none focus:outline-none focus:ring-2 focus:ring-orange-400 scrollbar-thin"></textarea>
+
+          <!-- Agent Edit Shortcuts -->
+          <div class="flex flex-wrap gap-1 shrink-0">
+            <button data-doc-action="rapikan" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Rapikan</button>
+            <button data-doc-action="ringkas" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Ringkas</button>
+            <button data-doc-action="formal" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Ubah Formal</button>
+            <button data-doc-action="santai" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Ubah Santai</button>
+          </div>
+
+          <form id="docEditForm" class="flex gap-1.5 shrink-0">
+            <input id="docEditInstruction" type="text" placeholder="Instruksi edit untuk agen..." class="flex-1 min-w-0 px-2.5 py-1.5 text-[11px] rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-400" />
+            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-semibold shrink-0">Edit</button>
+          </form>
+
+          <!-- Actions: Download & WhatsApp -->
+          <div class="flex gap-1.5 pt-1 shrink-0">
+            <button id="btnDownloadDoc" type="button" class="flex-1 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+              Unduh (.txt)
+            </button>
+            <button id="btnSendDocWa" type="button" class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+              Kirim ke WA
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Task Queue -->
+      <div id="panelTasks" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="p-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-700">Daftar Tugas Kantor</span>
+          <button id="btnClearDone" type="button" class="text-[11px] font-medium text-slate-500 hover:text-slate-800">Bersihkan selesai</button>
+        </div>
+        <div id="taskList" class="flex-1 overflow-y-auto p-3 space-y-2 scrollbar-thin bg-[#f8fafc]"></div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- Add Task Modal -->
+  <div id="taskModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-800">Berikan Tugas Baru ke Agen</h2>
+        <button id="btnCloseModal" type="button" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center">✕</button>
+      </div>
+      <form id="modalTaskForm" class="p-4 space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Agen AI</label>
+          <select id="modalAgentSelect" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-orange-400"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Judul / Instruksi Tugas</label>
+          <input id="modalTaskTitle" type="text" required placeholder="Contoh: Rangkum email masuk pagi ini" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-orange-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Prioritas</label>
+          <div class="flex gap-2">
+            <label class="flex-1 flex items-center gap-1.5 px-2.5 py-2 border border-slate-200 rounded-lg text-xs cursor-pointer">
+              <input type="radio" name="priority" value="Normal" checked /> Normal
+            </label>
+            <label class="flex-1 flex items-center gap-1.5 px-2.5 py-2 border border-slate-200 rounded-lg text-xs cursor-pointer">
+              <input type="radio" name="priority" value="Tinggi" /> Tinggi
+            </label>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="btnCancelModal" type="button" class="px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Kirim ke Meja Agen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      function getTime() {
+        return new Date().toTimeString().slice(0, 5);
+      }
+
+      // --- Agent Data ---
+      const agents = [
+        {
+          id: 'ainin', name: 'Ainin', role: 'Pembaca & Pengirim Laporan Final', room: 'Lobby & Komando',
+          color: '#f97316', shirt: 0xf97316, hair: 0x3b2416, skin: 0xf2c7a5, pants: 0x334155,
+          x: -4.4, z: -2.5, rotY: 0, deskPos: { x: -4.4, z: -3.5 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Baca & rangkum semua laporan masuk', 'Kirim laporan final ke WhatsApp', 'Cek status tugas 11 agen lain'],
+          messages: [{ from: 'agent', text: 'Halo! Saya Ainin. Semua laporan intelijen dari tim serta catatan arsip Paul & Dwi masuk ke meja saya untuk saya baca, verifikasi, dan kirim ke WhatsApp kamu.', time: getTime() }],
+          replies: ['Siap, laporan sudah saya baca dan saya siapkan untuk dikirim ke WhatsApp kamu.', 'Sudah saya cek seluruh laporan masuk—ringkasan finalnya siap diteruskan.', 'Beres, berkas sudah terverifikasi dan siap dikirim melalui tombol Kirim ke WA.']
+        },
+        {
+          id: 'imam', name: 'Imam', role: 'Intelijen Strategis & Risiko', room: 'Lobby & Komando',
+          color: '#ea580c', shirt: 0xea580c, hair: 0x1e293b, skin: 0xe7b993, pants: 0x1f2937,
+          x: -2.1, z: -2.5, rotY: 0, deskPos: { x: -2.1, z: -3.5 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Susun laporan risiko strategis', 'Buat rekomendasi langkah prioritas', 'Serahkan laporan ke Ainin'],
+          messages: [{ from: 'agent', text: 'Halo, saya Imam. Saya menyusun laporan intelijen strategis & pemetaan risiko sebelum diteruskan ke Ainin.', time: getTime() }],
+          replies: ['Siap, analisa risiko strategis sedang saya susun untuk Ainin.', 'Poin ancaman dan peluang utama sudah saya petakan.', 'Laporan strategis selesai dan siap dibaca Ainin.']
+        },
+        {
+          id: 'yubi', name: 'Yubi', role: 'Intelijen Isu & Sentimen Publik', room: 'Lobby & Komando',
+          color: '#fb923c', shirt: 0xfb923c, hair: 0x4a2511, skin: 0xf4cbb0, pants: 0x334155,
+          x: -3.2, z: -0.9, rotY: 0, deskPos: null,
+          status: 'patrol', progress: 0, currentTask: null,
+          patrolPoints: [{ x: -3.2, z: -0.9 }, { x: -1.1, z: -0.9 }, { x: -1.1, z: -3.9 }, { x: -4.8, z: -1.2 }],
+          patrolIdx: 0,
+          quickPrompts: ['Pantau isu publik terbaru', 'Buat laporan sentimen hari ini', 'Kirim temuan ke Ainin'],
+          messages: [{ from: 'agent', text: 'Hai! Saya Yubi yang memantau perkembangan isu publik & sentimen untuk laporan intelijen harian.', time: getTime() }],
+          replies: ['Siap, pergerakan isu dan sentimen publik sedang saya pantau.', 'Temuan isu sensitif sudah saya catat di laporan.', 'Rekap sentimen selesai dan siap dikirim ke meja Ainin.']
+        },
+        {
+          id: 'pier', name: 'Pier', role: 'Intelijen Sumber Terbuka (OSINT)', room: 'Ruang Riset',
+          color: '#0ea5e9', shirt: 0x0ea5e9, hair: 0x1e293b, skin: 0xe7b993, pants: 0x1f2937,
+          x: 1.1, z: -2.4, rotY: Math.PI, deskPos: { x: 1.1, z: -3.4 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Kumpulkan data OSINT terbaru', 'Verifikasi keakuratan sumber', 'Teruskan laporan ke Ainin'],
+          messages: [{ from: 'agent', text: 'Halo, saya Pier. Tugas saya menyusun laporan intelijen berbasis sumber terbuka (OSINT) dan verifikasi fakta.', time: getTime() }],
+          replies: ['Siap, penelusuran OSINT dan verifikasi sumber sedang berjalan.', 'Semua temuan terbuka sudah saya silang-cek.', 'Laporan OSINT selesai dan siap diteruskan ke Ainin.']
+        },
+        {
+          id: 'lukman', name: 'Lukman', role: 'Intelijen Data & Tren Angka', room: 'Ruang Riset',
+          color: '#0284c7', shirt: 0x0284c7, hair: 0x111827, skin: 0xdeb08a, pants: 0x334155,
+          x: 3.1, z: -2.4, rotY: Math.PI, deskPos: { x: 3.1, z: -3.4 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Buat laporan tren & statistik', 'Deteksi anomali data', 'Kirim grafik laporan ke Ainin'],
+          messages: [{ from: 'agent', text: 'Halo, saya Lukman. Saya mengolah angka, statistik, dan pola anomali menjadi laporan intelijen data.', time: getTime() }],
+          replies: ['Oke, pola angka dan anomali sedang saya olah.', 'Perbandingan tren sudah selesai dihitung.', 'Laporan intelijen data siap ditinjau Ainin.']
+        },
+        {
+          id: 'fauzi', name: 'Fauzi', role: 'Intelijen Media & Berita', room: 'Ruang Riset',
+          color: '#ec4899', shirt: 0xec4899, hair: 0x2c1e16, skin: 0xe6b89c, pants: 0x1e293b,
+          x: 5.0, z: -2.4, rotY: Math.PI, deskPos: { x: 5.0, z: -3.4 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Rangkum berita utama hari ini', 'Buat laporan kliping media', 'Kirim draf ke Ainin'],
+          messages: [{ from: 'agent', text: 'Hai! Saya Fauzi. Saya menyusun laporan intelijen media dan ringkasan berita penting setiap hari.', time: getTime() }],
+          replies: ['Siap, berita penting dari berbagai kanal sedang saya rangkum.', 'Kliping dan intisari media sudah rapi.', 'Laporan media siap dibaca oleh Ainin.']
+        },
+        {
+          id: 'jaka', name: 'Jaka', role: 'Intelijen Jaringan & Kontak', room: 'Operasi & Coding',
+          color: '#10b981', shirt: 0x10b981, hair: 0x1f2937, skin: 0xe7b993, pants: 0x334155,
+          x: -4.6, z: 2.5, rotY: Math.PI, deskPos: { x: -4.6, z: 1.5 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Petakan jaringan & relasi kunci', 'Buat laporan info lapangan', 'Kirim ringkasan ke Ainin'],
+          messages: [{ from: 'agent', text: 'Halo, saya Jaka. Saya fokus menyusun laporan intelijen jaringan, relasi, dan informasi dari kontak.', time: getTime() }],
+          replies: ['Baik, pemetaan jaringan dan info kontak sedang saya susun.', 'Keterkaitan antar pihak sudah tercatat rapi.', 'Laporan jaringan siap diserahkan ke Ainin.']
+        },
+        {
+          id: 'ipul', name: 'Ipul', role: 'Intelijen Siber & Teknologi', room: 'Operasi & Coding',
+          color: '#6366f1', shirt: 0x6366f1, hair: 0x111827, skin: 0xdeb08a, pants: 0x1e293b,
+          x: -2.6, z: 2.5, rotY: Math.PI, deskPos: { x: -2.6, z: 1.5 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Susun laporan ancaman siber', 'Cek perkembangan teknologi baru', 'Laporkan hasil ke Ainin'],
+          messages: [{ from: 'agent', text: 'Yo, saya Ipul. Saya membuat laporan intelijen siber, keamanan sistem, dan perkembangan teknis.', time: getTime() }],
+          replies: ['Oke, pantauan celah keamanan dan isu teknis sedang saya cek.', 'Laporan intelijen siber sudah diperbarui.', 'Temuan teknis siap dibaca Ainin.']
+        },
+        {
+          id: 'wawa', name: 'Wawa', role: 'Intelijen Wilayah & Lapangan', room: 'Operasi & Coding',
+          color: '#8b5cf6', shirt: 0x8b5cf6, hair: 0x4a2511, skin: 0xf4cbb0, pants: 0x334155,
+          x: -0.6, z: 2.5, rotY: Math.PI, deskPos: { x: -0.6, z: 1.5 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Buat laporan situasi wilayah', 'Rekap perkembangan lapangan', 'Serahkan laporan ke Ainin'],
+          messages: [{ from: 'agent', text: 'Hai, saya Wawa! Saya menyusun laporan intelijen wilayah dan pemetaan kondisi lapangan.', time: getTime() }],
+          replies: ['Siap, kondisi wilayah dan catatan lapangan sedang saya himpun.', 'Laporan pemetaan wilayah sudah lengkap.', 'Ringkasan lapangan siap masuk ke meja Ainin.']
+        },
+        {
+          id: 'hadi', name: 'Hadi', role: 'Intelijen Operasional & Patroli', room: 'Arsip & Server',
+          color: '#f59e0b', shirt: 0xf59e0b, hair: 0x3e2723, skin: 0xe0ad87, pants: 0x475569,
+          x: 2.3, z: 3.1, rotY: 0, deskPos: null,
+          status: 'patrol', progress: 0, currentTask: null,
+          patrolPoints: [{ x: 2.3, z: 3.1 }, { x: 2.3, z: 0.4 }, { x: 0.1, z: 0.4 }, { x: 0.1, z: 4.1 }, { x: 2.8, z: 4.1 }],
+          patrolIdx: 0,
+          quickPrompts: ['Buat laporan operasional harian', 'Antar laporan tim ke Ainin', 'Koordinasikan arsip ke Paul & Dwi'],
+          messages: [{ from: 'agent', text: 'Halo! Saya Hadi. Saya menyusun laporan intelijen operasional sekaligus keliling antar ruangan mengantar berkas ke Ainin.', time: getTime() }],
+          replies: ['Siap! Laporan operasional sudah saya buat dan antar ke Ainin.', 'Pergerakan lintas divisi sudah saya pantau.', 'Beres, semua laporan tim sudah terkumpul untuk Ainin.']
+        },
+        {
+          id: 'paul', name: 'Paul', role: 'Pengarsipan & Dokumen Masuk', room: 'Arsip & Server',
+          color: '#0f766e', shirt: 0x0f766e, hair: 0x1e293b, skin: 0xe7b993, pants: 0x1f2937,
+          x: 2.0, z: 2.1, rotY: Math.PI, deskPos: { x: 2.0, z: 1.1 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Catat dokumen masuk terbaru', 'Arsipkan laporan intelijen', 'Pasang reminder tindak lanjut'],
+          messages: [{ from: 'agent', text: 'Halo, saya Paul. Tugas saya pencatatan dokumen masuk, pengarsipan, dan menyiapkan reminder bersama Dwi.', time: getTime() }],
+          replies: ['Siap, dokumen masuk sudah saya catat dan beri nomor arsip.', 'Berkas sudah disimpan rapi di ruang arsip.', 'Reminder tindak lanjut sudah dicatat bersama Dwi.']
+        },
+        {
+          id: 'dwi', name: 'Dwi', role: 'Arsip, Pencatatan & Reminder', room: 'Arsip & Server',
+          color: '#14b8a6', shirt: 0x14b8a6, hair: 0x2c1e16, skin: 0xf2c7a5, pants: 0x334155,
+          x: 3.7, z: 2.1, rotY: Math.PI, deskPos: { x: 3.7, z: 1.1 },
+          status: 'idle', progress: 0, currentTask: null,
+          quickPrompts: ['Atur reminder deadline dokumen', 'Cek daftar dokumen masuk hari ini', 'Rapikan indeks arsip kantor'],
+          messages: [{ from: 'agent', text: 'Halo! Saya Dwi. Bersama Paul saya menangani pengarsipan, pencatatan dokumen masuk, dan jadwal reminder penting.', time: getTime() }],
+          replies: ['Sip, pengingat dan catatan dokumen masuk sudah diperbarui.', 'Indeks arsip sudah rapi dan mudah dicari kembali.', 'Beres, jadwal reminder sudah saya aktifkan.']
+        }
+      ];
+
+      let selectedAgentId = 'ainin';
+      let autoSim = true;
+      let tasks = [];
+      let completedCount = 0;
+      let taskSeq = 1;
+      let autoSimTimer = 0;
+      let toastTimeout = null;
+
+      // --- Procedural Textures ---
+      function makeCheckerTexture(colA, colB, repeats = 4) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.fillStyle = colA; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = colB; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+        g.strokeStyle = 'rgba(100,116,139,0.16)';
+        g.lineWidth = 2;
+        g.strokeRect(0, 0, 64, 64); g.strokeRect(64, 0, 64, 64);
+        g.strokeRect(0, 64, 64, 64); g.strokeRect(64, 64, 64, 64);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeats, repeats);
+        return tex;
+      }
+
+      function makeWoodTexture(repeats = 3) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        const shades = ['#c89368', '#bf885c', '#ce9b72', '#b77f54'];
+        const plankH = 32;
+        for (let y = 0; y < 256; y += plankH) {
+          g.fillStyle = shades[(y / plankH) % shades.length];
+          g.fillRect(0, y, 256, plankH);
+          g.fillStyle = 'rgba(80,45,20,0.14)';
+          g.fillRect(0, y, 256, 2);
+          g.fillRect((y * 3) % 256, y, 2, plankH);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeats, repeats);
+        return tex;
+      }
+
+      function makeScreenTexture(accentHex) {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 80;
+        const g = c.getContext('2d');
+        g.fillStyle = '#0f172a';
+        g.fillRect(0, 0, 128, 80);
+        g.fillStyle = accentHex;
+        g.fillRect(8, 10, 38, 8);
+        g.fillStyle = '#334155';
+        g.fillRect(8, 26, 112, 6);
+        g.fillRect(8, 38, 88, 6);
+        g.fillRect(8, 50, 96, 6);
+        g.fillStyle = '#38bdf8';
+        g.fillRect(8, 64, 52, 8);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeWhiteboardTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 160;
+        const g = c.getContext('2d');
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, 256, 160);
+        g.fillStyle = '#e2e8f0'; g.fillRect(16, 18, 90, 12);
+        g.fillStyle = '#0ea5e9'; g.fillRect(24, 90, 28, 46);
+        g.fillStyle = '#f97316'; g.fillRect(66, 66, 28, 70);
+        g.fillStyle = '#10b981'; g.fillRect(108, 48, 28, 88);
+        g.fillStyle = '#cbd5e1';
+        g.fillRect(156, 56, 78, 8); g.fillRect(156, 74, 62, 8);
+        g.fillRect(156, 92, 70, 8); g.fillRect(156, 110, 50, 8);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // --- Three.js Scene Setup ---
+      const viewport = document.getElementById('viewport3d');
+      const labelLayer = document.getElementById('labelLayer');
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xdce6ee);
+      scene.fog = new THREE.Fog(0xdce6ee, 28, 52);
+
+      const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.94;
+      viewport.appendChild(renderer.domElement);
+
+      // Orbit / smooth camera state
+      const camTarget = new THREE.Vector3(0, 0.6, 0.1);
+      const camState = {
+        theta: Math.PI * 0.24,
+        phi: Math.PI * 0.30,
+        radius: 22.8,
+        targetTheta: Math.PI * 0.24,
+        targetPhi: Math.PI * 0.30,
+        targetRadius: 22.8,
+        dragging: false,
+        moved: false,
+        lastX: 0,
+        lastY: 0
+      };
+
+      function updateCameraTransform(instant = false) {
+        const lerp = instant ? 1 : 0.1;
+        camState.theta += (camState.targetTheta - camState.theta) * lerp;
+        camState.phi += (camState.targetPhi - camState.phi) * lerp;
+        camState.radius += (camState.targetRadius - camState.radius) * lerp;
+
+        const x = camTarget.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
+        const y = camTarget.y + camState.radius * Math.cos(camState.phi);
+        const z = camTarget.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+        camera.position.set(x, y, z);
+        camera.lookAt(camTarget);
+      }
+
+      // Lighting (bright, warm daylight architectural feel)
+      const hemi = new THREE.HemisphereLight(0xf8fbff, 0xd8c3b3, 0.85);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xfff7ed, 0.95);
+      sun.position.set(11, 18, 10);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      sun.shadow.camera.near = 2;
+      sun.shadow.camera.far = 42;
+      const d = 10;
+      sun.shadow.camera.left = -d;
+      sun.shadow.camera.right = d;
+      sun.shadow.camera.top = d;
+      sun.shadow.camera.bottom = -d;
+      sun.shadow.bias = -0.0005;
+      scene.add(sun);
+
+      const fillLight = new THREE.DirectionalLight(0xc7e0ff, 0.35);
+      fillLight.position.set(-10, 8, -8);
+      scene.add(fillLight);
+
+      // Shared helper to create rounded/shadowed meshes
+      function makeBox(w, h, d, color, opts = {}) {
+        const geo = new THREE.BoxGeometry(w, h, d);
+        const mat = new THREE.MeshStandardMaterial({
+          color,
+          roughness: opts.roughness ?? 0.65,
+          metalness: opts.metalness ?? 0.08,
+          transparent: opts.transparent ?? false,
+          opacity: opts.opacity ?? 1,
+          map: opts.map || null,
+          emissive: opts.emissive ?? 0x000000,
+          emissiveIntensity: opts.emissiveIntensity ?? 0
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = opts.castShadow ?? true;
+        mesh.receiveShadow = opts.receiveShadow ?? true;
+        return mesh;
+      }
+
+      // --- Office Slab & 4 Zoned Floors ---
+      const baseSlab = makeBox(12.6, 0.38, 10.6, 0x94a3b8, { roughness: 0.85, castShadow: false });
+      baseSlab.position.set(0, -0.22, 0);
+      scene.add(baseSlab);
+
+      // Lobby & Lounge (top-left: warm peach tile)
+      const fLobby = makeBox(5.8, 0.06, 5.0, 0xffffff, { map: makeCheckerTexture('#f5d7ce', '#ecd0c6', 3), roughness: 0.72, castShadow: false });
+      fLobby.position.set(-3.1, 0, -2.5);
+      scene.add(fLobby);
+
+      // Ruang Riset & Konten (top-right: warm oak wood)
+      const fRiset = makeBox(6.2, 0.06, 5.0, 0xffffff, { map: makeWoodTexture(3), roughness: 0.58, castShadow: false });
+      fRiset.position.set(2.9, 0, -2.5);
+      scene.add(fRiset);
+
+      // Operasi & Coding (bottom-left: cream/coral checker)
+      const fOps = makeBox(6.8, 0.06, 5.0, 0xffffff, { map: makeCheckerTexture('#f8fafc', '#f2d3d4', 4), roughness: 0.68, castShadow: false });
+      fOps.position.set(-2.6, 0, 2.5);
+      scene.add(fOps);
+
+      // Arsip & Server (bottom-right: crisp light ceramic)
+      const fServer = makeBox(5.2, 0.06, 5.0, 0xffffff, { map: makeCheckerTexture('#f8fafc', '#e2e8f0', 3), roughness: 0.55, castShadow: false });
+      fServer.position.set(3.4, 0, 2.5);
+      scene.add(fServer);
+
+      // --- Back Outer Walls ---
+      const backWallL = makeBox(5.9, 2.35, 0.18, 0xf3a586, { roughness: 0.85 });
+      backWallL.position.set(-3.05, 1.18, -5.08);
+      scene.add(backWallL);
+
+      const backWallR = makeBox(6.3, 2.35, 0.18, 0xf1f5f9, { roughness: 0.82 });
+      backWallR.position.set(3.05, 1.18, -5.08);
+      scene.add(backWallR);
+
+      const sideWallL = makeBox(0.18, 2.35, 10.2, 0xf8fafc, { roughness: 0.82 });
+      sideWallL.position.set(-6.08, 1.18, 0);
+      scene.add(sideWallL);
+
+      // Baseboard trim
+      const trimBack = makeBox(12.2, 0.14, 0.22, 0x475569, { roughness: 0.6 });
+      trimBack.position.set(0, 0.08, -5.06);
+      scene.add(trimBack);
+
+      // Soft windows on left wall
+      for (const wz of [-2.8, 0.2, 3.0]) {
+        const winFrame = makeBox(0.08, 1.15, 1.65, 0x334155, { castShadow: false });
+        winFrame.position.set(-5.98, 1.32, wz);
+        scene.add(winFrame);
+        const winGlass = makeBox(0.09, 0.98, 1.48, 0xbae6fd, { emissive: 0xbae6fd, emissiveIntensity: 0.35, castShadow: false });
+        winGlass.position.set(-5.96, 1.32, wz);
+        scene.add(winGlass);
+      }
+
+      // --- Glass Partitions ---
+      function addGlassPartition(w, d, x, z, accentColor = 0xef4444) {
+        const g = new THREE.Group();
+        const glass = makeBox(w, 1.45, d, 0xbae6fd, { transparent: true, opacity: 0.34, roughness: 0.1, metalness: 0.2, castShadow: false });
+        glass.position.y = 0.78;
+        g.add(glass);
+
+        const railTop = makeBox(w + 0.03, 0.06, d + 0.03, 0x475569, { metalness: 0.5, roughness: 0.3 });
+        railTop.position.y = 1.52;
+        g.add(railTop);
+
+        const railBot = makeBox(w + 0.03, 0.08, d + 0.03, 0x64748b, { metalness: 0.4, roughness: 0.4 });
+        railBot.position.y = 0.06;
+        g.add(railBot);
+
+        const stripe = makeBox(w + 0.02, 0.08, d + 0.02, accentColor, { castShadow: false, transparent: true, opacity: 0.75 });
+        stripe.position.y = 0.68;
+        g.add(stripe);
+
+        g.position.set(x, 0, z);
+        scene.add(g);
+      }
+
+      addGlassPartition(0.06, 3.6, -0.2, -3.2, 0xef4444);
+      addGlassPartition(4.2, 0.06, -3.9, 0.0, 0xef4444);
+      addGlassPartition(2.8, 0.06, 4.6, 0.0, 0x0ea5e9);
+      addGlassPartition(0.06, 2.7, 0.85, 2.9, 0xef4444);
+
+      // --- Furniture Builders ---
+      const deskScreenMeshes = {};
+
+      function addWorkstation(agentId, x, z, accentHex, facingFront = false) {
+        const g = new THREE.Group();
+
+        // Desk top
+        const top = makeBox(1.85, 0.09, 0.92, 0x374151, { roughness: 0.45, metalness: 0.15 });
+        top.position.y = 0.74;
+        g.add(top);
+
+        // Metal legs
+        for (const lx of [-0.82, 0.82]) {
+          for (const lz of [-0.36, 0.36]) {
+            const leg = makeBox(0.07, 0.74, 0.07, 0x1e293b, { metalness: 0.5, roughness: 0.4 });
+            leg.position.set(lx, 0.37, lz);
+            g.add(leg);
+          }
+        }
+
+        // Dual monitors
+        const screenTex = makeScreenTexture(accentHex);
+        const screenMats = [];
+        for (const mx of [-0.42, 0.35]) {
+          const stand = makeBox(0.06, 0.24, 0.06, 0x1e293b);
+          stand.position.set(mx, 0.88, -0.2);
+          g.add(stand);
+
+          const bezel = makeBox(0.68, 0.42, 0.05, 0x1e293b, { roughness: 0.3 });
+          bezel.position.set(mx, 1.12, -0.18);
+          bezel.rotation.y = mx < 0 ? 0.1 : -0.1;
+          g.add(bezel);
+
+          const screen = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.62, 0.36),
+            new THREE.MeshStandardMaterial({
+              map: screenTex,
+              emissive: new THREE.Color(accentHex),
+              emissiveIntensity: 0.22,
+              roughness: 0.2
+            })
+          );
+          screen.position.set(0, 0, 0.028);
+          bezel.add(screen);
+          screenMats.push(screen.material);
+        }
+        deskScreenMeshes[agentId] = screenMats;
+
+        // Keyboard
+        const kb = makeBox(0.46, 0.03, 0.17, 0xe2e8f0, { roughness: 0.5 });
+        kb.position.set(-0.05, 0.8, 0.22);
+        g.add(kb);
+
+        // Desk lamp
+        const lampBase = makeBox(0.14, 0.04, 0.14, 0xfacc15, { roughness: 0.35 });
+        lampBase.position.set(0.76, 0.8, -0.22);
+        g.add(lampBase);
+        const lampArm = makeBox(0.04, 0.34, 0.04, 0x334155);
+        lampArm.position.set(0.76, 0.96, -0.22);
+        g.add(lampArm);
+        const lampShade = makeBox(0.16, 0.1, 0.16, 0xfde047, { emissive: 0xfef08a, emissiveIntensity: 0.45 });
+        lampShade.position.set(0.71, 1.15, -0.16);
+        g.add(lampShade);
+
+        // Chair
+        const chair = new THREE.Group();
+        const seat = makeBox(0.56, 0.09, 0.54, 0x1e293b, { roughness: 0.65 });
+        seat.position.y = 0.46;
+        chair.add(seat);
+        const back = makeBox(0.54, 0.55, 0.08, 0x334155, { roughness: 0.65 });
+        back.position.set(0, 0.78, 0.24);
+        chair.add(back);
+        const pole = makeBox(0.08, 0.42, 0.08, 0x475569, { metalness: 0.6 });
+        pole.position.y = 0.22;
+        chair.add(pole);
+        chair.position.set(0, 0, 0.95);
+        g.add(chair);
+
+        if (facingFront) g.rotation.y = Math.PI;
+        g.position.set(x, 0.03, z);
+        scene.add(g);
+      }
+
+      function addSofa(x, z) {
+        const g = new THREE.Group();
+        const base = makeBox(2.1, 0.36, 0.82, 0xdc2626, { roughness: 0.78 });
+        base.position.y = 0.22;
+        g.add(base);
+        const back = makeBox(2.1, 0.48, 0.22, 0xef4444, { roughness: 0.78 });
+        back.position.set(0, 0.56, -0.3);
+        g.add(back);
+        for (const cx of [-0.95, 0.95]) {
+          const arm = makeBox(0.2, 0.32, 0.82, 0xb91c1c, { roughness: 0.78 });
+          arm.position.set(cx, 0.46, 0);
+          g.add(arm);
+        }
+        g.position.set(x, 0.03, z);
+        scene.add(g);
+      }
+
+      function addBookshelf(x, z) {
+        const g = new THREE.Group();
+        const frame = makeBox(1.5, 1.85, 0.44, 0x92400e, { roughness: 0.72 });
+        frame.position.y = 0.93;
+        g.add(frame);
+        const bookCols = [0x38bdf8, 0xfbbf24, 0xf87171, 0x34d399, 0xa78bfa];
+        for (let row = 0; row < 3; row++) {
+          for (let i = 0; i < 5; i++) {
+            const book = makeBox(0.18, 0.28 + (i % 2) * 0.06, 0.32, bookCols[(i + row) % bookCols.length], { roughness: 0.6 });
+            book.position.set(-0.48 + i * 0.24, 0.55 + row * 0.48, 0.12);
+            g.add(book);
+          }
+        }
+        g.position.set(x, 0.03, z);
+        scene.add(g);
+      }
+
+      function addPlant(x, z) {
+        const g = new THREE.Group();
+        const pot = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.26, 0.2, 0.42, 14),
+          new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 })
+        );
+        pot.position.y = 0.21;
+        pot.castShadow = true;
+        pot.receiveShadow = true;
+        g.add(pot);
+
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.6 });
+        const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.6 });
+        const positions = [[0, 0.72, 0, 0.36], [0.18, 0.62, 0.12, 0.24], [-0.18, 0.6, -0.1, 0.25], [0.06, 0.92, -0.08, 0.22]];
+        positions.forEach(([lx, ly, lz, r], idx) => {
+          const sp = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), idx % 2 === 0 ? leafMat : leafMat2);
+          sp.position.set(lx, ly, lz);
+          sp.castShadow = true;
+          g.add(sp);
+        });
+        g.position.set(x, 0.03, z);
+        scene.add(g);
+      }
+
+      const serverLeds = [];
+      function addServerRack(x, z) {
+        const g = new THREE.Group();
+        const body = makeBox(0.88, 2.0, 0.82, 0x1e293b, { metalness: 0.35, roughness: 0.4 });
+        body.position.y = 1.0;
+        g.add(body);
+        const front = makeBox(0.76, 1.82, 0.06, 0x0f172a, { roughness: 0.3 });
+        front.position.set(0, 1.0, 0.4);
+        g.add(front);
+        for (let r = 0; r < 5; r++) {
+          const led = new THREE.Mesh(
+            new THREE.SphereGeometry(0.038, 8, 8),
+            new THREE.MeshBasicMaterial({ color: r % 2 === 0 ? 0x22c55e : 0x38bdf8 })
+          );
+          led.position.set(-0.22 + (r % 2) * 0.14, 0.45 + r * 0.32, 0.44);
+          g.add(led);
+          serverLeds.push(led);
+        }
+        g.position.set(x, 0.03, z);
+        scene.add(g);
+      }
+
+      // Place furniture
+      addSofa(-4.3, -4.3);
+      addBookshelf(-1.5, -4.65);
+      addPlant(-5.3, -0.75);
+      addWorkstation('ainin', -4.4, -3.4, '#f97316');
+      addWorkstation('imam', -2.1, -3.4, '#ea580c');
+
+      addBookshelf(3.0, -4.65);
+      addPlant(5.3, -4.2);
+      addWorkstation('pier', 1.1, -3.3, '#0ea5e9');
+      addWorkstation('lukman', 3.1, -3.3, '#0284c7');
+      addWorkstation('fauzi', 5.0, -3.3, '#ec4899');
+
+      // Whiteboard in Riset room
+      const wb = makeBox(1.8, 1.05, 0.08, 0x334155);
+      wb.position.set(0.6, 1.48, -4.92);
+      scene.add(wb);
+      const wbFace = new THREE.Mesh(new THREE.PlaneGeometry(1.68, 0.94), new THREE.MeshStandardMaterial({ map: makeWhiteboardTexture(), roughness: 0.3 }));
+      wbFace.position.set(0.6, 1.48, -4.87);
+      scene.add(wbFace);
+
+      addWorkstation('jaka', -4.6, 1.55, '#10b981');
+      addWorkstation('ipul', -2.6, 1.55, '#6366f1');
+      addWorkstation('wawa', -0.6, 1.55, '#8b5cf6');
+      addPlant(-5.3, 4.15);
+
+      addWorkstation('paul', 2.0, 1.15, '#0f766e');
+      addWorkstation('dwi', 3.7, 1.15, '#14b8a6');
+      addServerRack(5.2, 1.8);
+      addServerRack(5.2, 2.95);
+      addServerRack(4.1, 4.1);
+      addPlant(5.2, 4.2);
+
+      // --- Articulated 3D Agent Characters ---
+      const agentObjects = {};
+      const labelEls = {};
+      const clickableMeshes = [];
+
+      function buildAgent3D(a) {
+        const g = new THREE.Group();
+        g.userData.agentId = a.id;
+
+        // Selection ring on floor
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.46, 0.56, 32),
+          new THREE.MeshBasicMaterial({ color: a.shirt, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.05;
+        ring.visible = a.id === selectedAgentId;
+        g.add(ring);
+
+        // Legs
+        const legL = makeBox(0.16, 0.48, 0.16, a.pants, { roughness: 0.7 });
+        legL.position.set(-0.12, 0.24, 0);
+        const legR = makeBox(0.16, 0.48, 0.16, a.pants, { roughness: 0.7 });
+        legR.position.set(0.12, 0.24, 0);
+        g.add(legL, legR);
+
+        // Torso
+        const torso = makeBox(0.46, 0.54, 0.28, a.shirt, { roughness: 0.58 });
+        torso.position.y = 0.72;
+        g.add(torso);
+
+        // Arms (pivoted at shoulders)
+        const armL = new THREE.Group();
+        armL.position.set(-0.3, 0.9, 0);
+        const armLMesh = makeBox(0.13, 0.42, 0.13, a.shirt, { roughness: 0.58 });
+        armLMesh.position.y = -0.18;
+        armL.add(armLMesh);
+        const armR = new THREE.Group();
+        armR.position.set(0.3, 0.9, 0);
+        const armRMesh = makeBox(0.13, 0.42, 0.13, a.shirt, { roughness: 0.58 });
+        armRMesh.position.y = -0.18;
+        armR.add(armRMesh);
+        g.add(armL, armR);
+
+        // Head
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 20, 16),
+          new THREE.MeshStandardMaterial({ color: a.skin, roughness: 0.65 })
+        );
+        head.position.y = 1.24;
+        head.castShadow = true;
+        g.add(head);
+
+        // Hair cap
+        const hair = new THREE.Mesh(
+          new THREE.SphereGeometry(0.255, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+          new THREE.MeshStandardMaterial({ color: a.hair, roughness: 0.8 })
+        );
+        hair.position.set(0, 1.27, 0.02);
+        hair.castShadow = true;
+        g.add(hair);
+
+        // Eyes
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), eyeMat);
+        eyeL.position.set(-0.08, 1.23, -0.21);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), eyeMat);
+        eyeR.position.set(0.08, 1.23, -0.21);
+        g.add(eyeL, eyeR);
+
+        // Hitbox for easy clicking
+        const hit = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.55, 1.85, 8),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hit.position.y = 0.92;
+        hit.userData.agentId = a.id;
+        g.add(hit);
+        clickableMeshes.push(hit);
+
+        g.position.set(a.x, 0.03, a.z);
+        scene.add(g);
+        agentObjects[a.id] = { group: g, ring, torso, head, armL, armR, legL, legR };
+
+        // Crisp HTML floating label
+        const lbl = document.createElement('div');
+        lbl.className = 'agent-label';
+        lbl.innerHTML = `
+          <div class="lbl-pill px-2.5 py-1 rounded-lg bg-white/95 border border-slate-300 shadow-md flex items-center gap-1.5 text-[11px] font-semibold text-slate-800">
+            <span class="lbl-dot w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span class="lbl-text">${a.name}</span>
+          </div>
+          <div class="lbl-bar hidden mt-0.5 h-1 w-full bg-slate-200 rounded-full overflow-hidden shadow-sm">
+            <div class="lbl-fill h-full bg-amber-500 transition-all duration-100" style="width:0%"></div>
+          </div>
+        `;
+        lbl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectAgent(a.id);
+          showToast(`Terpilih: ${a.name} (${a.role})`);
+        });
+        labelLayer.appendChild(lbl);
+        labelEls[a.id] = lbl;
+      }
+
+      agents.forEach(buildAgent3D);
+
+      // --- UI Helpers ---
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.add('hidden'), 2600);
+      }
+
+      function renderRoster() {
+        const c = document.getElementById('agentRoster');
+        c.innerHTML = '';
+        for (const a of agents) {
+          const active = a.id === selectedAgentId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-2.5 py-1.5 rounded-xl border text-left flex items-center gap-1.5 shrink-0 transition-all ${
+            active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+          }`;
+          const dotColor = a.status === 'working' ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400';
+          btn.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor}"></span><span class="text-xs font-semibold">${a.name}</span>`;
+          btn.addEventListener('click', () => selectAgent(a.id));
+          c.appendChild(btn);
+        }
+      }
+
+      function renderSelectedHeader() {
+        const a = agents.find(x => x.id === selectedAgentId);
+        const h = document.getElementById('selectedAgentHeader');
+        const badgeClass = a.status === 'working'
+          ? 'bg-amber-100 text-amber-800 border-amber-200'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        const statusText = a.status === 'working' ? 'Sedang Kerja' : (a.status === 'patrol' ? 'Patroli' : 'Siap');
+        h.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-sm" style="background:${a.color}">${a.name[0]}</div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-800 truncate">${a.name} &bull; <span class="font-medium text-slate-500">${a.room}</span></div>
+              <div class="text-[11px] text-slate-500 truncate">${a.role}</div>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${badgeClass}">${statusText}</span>
+        `;
+      }
+
+      function renderChat() {
+        const a = agents.find(x => x.id === selectedAgentId);
+        const box = document.getElementById('chatMessages');
+        box.innerHTML = '';
+        for (const m of a.messages) {
+          const wrap = document.createElement('div');
+          wrap.className = `flex flex-col ${m.from === 'user' ? 'items-end' : 'items-start'}`;
+          const bubble = document.createElement('div');
+          bubble.className = `max-w-[85%] px-3 py-2 rounded-2xl text-xs leading-relaxed shadow-sm ${
+            m.from === 'user' ? 'bg-slate-900 text-white rounded-br-sm' : 'bg-white text-slate-700 border border-slate-200 rounded-bl-sm'
+          }`;
+          bubble.textContent = m.text;
+          const meta = document.createElement('div');
+          meta.className = 'flex items-center gap-2 mt-0.5 px-1';
+          const time = document.createElement('span');
+          time.className = 'text-[10px] text-slate-400';
+          time.textContent = m.time;
+          meta.appendChild(time);
+          if (m.from === 'agent') {
+            const waMini = document.createElement('button');
+            waMini.type = 'button';
+            waMini.className = 'text-[10px] font-semibold text-emerald-600 hover:text-emerald-700 hover:underline';
+            waMini.textContent = 'Kirim ke WA';
+            waMini.addEventListener('click', () => sendTextToWhatsApp(`[${a.name}]\n${m.text}`));
+            meta.appendChild(waMini);
+          }
+          wrap.appendChild(bubble); wrap.appendChild(meta);
+          box.appendChild(wrap);
+        }
+        box.scrollTop = box.scrollHeight;
+
+        const qBox = document.getElementById('quickPrompts');
+        qBox.innerHTML = '';
+        for (const q of a.quickPrompts) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-700 text-[11px] text-slate-600 shrink-0 transition-colors';
+          chip.textContent = q;
+          chip.addEventListener('click', () => assignTask(a.id, q, 'Normal', false));
+          qBox.appendChild(chip);
+        }
+      }
+
+      function renderTasks() {
+        const list = document.getElementById('taskList');
+        document.getElementById('tabTaskCount').textContent = tasks.length;
+        list.innerHTML = '';
+        if (tasks.length === 0) {
+          list.innerHTML = '<div class="text-center py-10 text-xs text-slate-400">Belum ada tugas. Klik <b>+ Tugas</b> atau kirim instruksi dari chat agen.</div>';
+          return;
+        }
+        for (const t of tasks) {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl bg-white border border-slate-200 shadow-sm space-y-1.5';
+          const badge = t.status === 'Selesai'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : 'bg-amber-50 text-amber-700 border-amber-200';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-semibold text-slate-800">${t.title}</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border shrink-0 ${badge}">${t.status}</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>${t.agentName} &bull; Prioritas ${t.priority}</span>
+              <span>${t.createdAt}</span>
+            </div>
+          `;
+          list.appendChild(card);
+        }
+      }
+
+      function selectAgent(id) {
+        selectedAgentId = id;
+        for (const a of agents) {
+          agentObjects[a.id].ring.visible = (a.id === id);
+        }
+        renderRoster();
+        renderSelectedHeader();
+        renderChat();
+        if (window.innerWidth < 1024) {
+          document.getElementById('sidePanel').classList.remove('translate-x-full');
+        }
+      }
+
+      function assignTask(agentId, title, priority = 'Normal', silent = false) {
+        const agent = agents.find(a => a.id === agentId);
+        if (!agent) return;
+        const taskObj = { id: taskSeq++, agentId, agentName: agent.name, title, priority, status: 'Dikerjakan', createdAt: getTime() };
+        tasks.unshift(taskObj);
+        agent.status = 'working';
+        agent.progress = 2;
+        agent.currentTask = taskObj;
+        if (!silent) {
+          agent.messages.push({ from: 'user', text: title, time: getTime() });
+          agent.messages.push({ from: 'agent', text: agent.replies[Math.floor(Math.random() * agent.replies.length)], time: getTime() });
+          showToast(`Tugas dikirim ke ${agent.name}`);
+        }
+        renderRoster();
+        renderTasks();
+        if (agentId === selectedAgentId) {
+          renderSelectedHeader();
+          renderChat();
+        }
+      }
+
+      // --- Pointer & Raycast Controls ---
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.agent-label')) return;
+        camState.dragging = true;
+        camState.moved = false;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!camState.dragging) return;
+        const dx = e.clientX - camState.lastX;
+        const dy = e.clientY - camState.lastY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) camState.moved = true;
+        camState.targetTheta -= dx * 0.007;
+        camState.targetPhi = Math.max(0.32, Math.min(1.22, camState.targetPhi - dy * 0.006));
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (camState.dragging && !camState.moved) {
+          const rect = renderer.domElement.getBoundingClientRect();
+          pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObjects(clickableMeshes);
+          if (hits.length > 0) {
+            const id = hits[0].object.userData.agentId;
+            if (id) {
+              selectAgent(id);
+              const ag = agents.find(x => x.id === id);
+              showToast(`Terpilih: ${ag.name} (${ag.role})`);
+            }
+          }
+        }
+        camState.dragging = false;
+      });
+
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camState.targetRadius = Math.max(8.5, Math.min(26, camState.targetRadius + e.deltaY * 0.012));
+      }, { passive: false });
+
+      // --- UI Button Wiring ---
+      document.getElementById('btnZoomIn').addEventListener('click', () => {
+        camState.targetRadius = Math.max(8.5, camState.targetRadius - 2.2);
+      });
+      document.getElementById('btnZoomOut').addEventListener('click', () => {
+        camState.targetRadius = Math.min(26, camState.targetRadius + 2.2);
+      });
+      document.getElementById('btnCamIso').addEventListener('click', () => {
+        camState.targetTheta = Math.PI * 0.24;
+        camState.targetPhi = Math.PI * 0.30;
+        camState.targetRadius = 22.8;
+      });
+      document.getElementById('btnCamTop').addEventListener('click', () => {
+        camState.targetTheta = 0.02;
+        camState.targetPhi = 0.38;
+        camState.targetRadius = 23.5;
+      });
+
+      document.getElementById('btnAutoSim').addEventListener('click', (e) => {
+        autoSim = !autoSim;
+        e.currentTarget.textContent = autoSim ? 'Auto: ON' : 'Auto: OFF';
+        e.currentTarget.className = autoSim
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200';
+      });
+
+      document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+        document.getElementById('sidePanel').classList.toggle('translate-x-full');
+      });
+      document.getElementById('btnCloseSidebar').addEventListener('click', () => {
+        document.getElementById('sidePanel').classList.add('translate-x-full');
+      });
+
+      document.querySelectorAll('.side-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.side-tab').forEach(b => {
+            b.className = 'side-tab flex-1 py-2 text-xs font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+          });
+          btn.className = 'side-tab flex-1 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-slate-900 text-slate-900 bg-white';
+          document.getElementById('panelChat').classList.toggle('hidden', target !== 'chat');
+          document.getElementById('panelDocs').classList.toggle('hidden', target !== 'docs');
+          document.getElementById('panelTasks').classList.toggle('hidden', target !== 'tasks');
+        });
+      });
+
+      document.getElementById('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        assignTask(selectedAgentId, text, 'Normal', false);
+      });
+
+      const modal = document.getElementById('taskModal');
+      const modalSelect = document.getElementById('modalAgentSelect');
+      for (const a of agents) {
+        const opt = document.createElement('option');
+        opt.value = a.id;
+        opt.textContent = `${a.name} — ${a.role}`;
+        modalSelect.appendChild(opt);
+      }
+      document.getElementById('btnNewTaskModal').addEventListener('click', () => {
+        modalSelect.value = selectedAgentId;
+        modal.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseModal').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('btnCancelModal').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('modalTaskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('modalTaskTitle').value.trim();
+        const agentId = modalSelect.value;
+        const prio = document.querySelector('input[name="priority"]:checked').value;
+        if (!title) return;
+        document.getElementById('modalTaskTitle').value = '';
+        modal.classList.add('hidden');
+        assignTask(agentId, title, prio, false);
+        selectAgent(agentId);
+      });
+      document.getElementById('btnClearDone').addEventListener('click', () => {
+        tasks = tasks.filter(t => t.status !== 'Selesai');
+        renderTasks();
+      });
+
+      // --- Resize Handler ---
+      function onResize() {
+        const w = viewport.clientWidth || 1;
+        const h = viewport.clientHeight || 1;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      window.addEventListener('resize', onResize);
+
+      // --- Main Animation Loop ---
+      let tElapsed = 0;
+      let lastNow = performance.now();
+      const projVec = new THREE.Vector3();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+        tElapsed += dt;
+
+        // Blink server rack LEDs smoothly
+        serverLeds.forEach((led, idx) => {
+          const pulse = Math.sin(tElapsed * 4 + idx * 1.4) > 0;
+          led.material.color.setHex(pulse ? (idx % 2 === 0 ? 0x22c55e : 0x38bdf8) : 0x334155);
+        });
+
+        let workingCount = 0;
+        const w = viewport.clientWidth;
+        const h = viewport.clientHeight;
+
+        for (const a of agents) {
+          const obj = agentObjects[a.id];
+          const lbl = labelEls[a.id];
+
+          if (a.status === 'working') {
+            workingCount++;
+            a.progress += dt * 14;
+            // Typing arm animation
+            obj.armL.rotation.x = -0.9 + Math.sin(tElapsed * 14 + a.x) * 0.14;
+            obj.armR.rotation.x = -0.9 + Math.cos(tElapsed * 14 + a.x) * 0.14;
+            obj.head.rotation.x = 0.12 + Math.sin(tElapsed * 3) * 0.05;
+            obj.torso.position.y = 0.72 + Math.sin(tElapsed * 6) * 0.015;
+            obj.legL.rotation.x = 0; obj.legR.rotation.x = 0;
+            if (deskScreenMeshes[a.id]) {
+              deskScreenMeshes[a.id].forEach(m => m.emissiveIntensity = 0.55 + Math.sin(tElapsed * 5) * 0.12);
+            }
+            if (a.progress >= 100) {
+              a.progress = 0;
+              a.status = (a.id === 'yubi' || a.id === 'hadi') ? 'patrol' : 'idle';
+              const doneTask = a.currentTask;
+              a.currentTask = null;
+              if (doneTask) {
+                doneTask.status = 'Selesai';
+                completedCount++;
+                a.messages.push({ from: 'agent', text: `Tugas selesai: "${doneTask.title}". Hasilnya siap kamu tinjau!`, time: getTime() });
+                showToast(`${a.name} menyelesaikan: ${doneTask.title}`);
+                renderTasks();
+                renderRoster();
+                if (a.id === selectedAgentId) { renderSelectedHeader(); renderChat(); }
+              }
+            }
+          } else if (a.patrolPoints && a.status === 'patrol') {
+            const target = a.patrolPoints[a.patrolIdx];
+            const dx = target.x - a.x;
+            const dz = target.z - a.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.08) {
+              a.patrolIdx = (a.patrolIdx + 1) % a.patrolPoints.length;
+            } else {
+              const speed = 1.4 * dt;
+              a.x += (dx / dist) * speed;
+              a.z += (dz / dist) * speed;
+              const desiredRot = Math.atan2(-dx, -dz);
+              obj.group.rotation.y += (desiredRot - obj.group.rotation.y) * 0.12;
+            }
+            // Smooth walk stride
+            const stride = Math.sin(tElapsed * 7.5);
+            obj.legL.rotation.x = stride * 0.45;
+            obj.legR.rotation.x = -stride * 0.45;
+            obj.armL.rotation.x = -stride * 0.35;
+            obj.armR.rotation.x = stride * 0.35;
+            obj.torso.position.y = 0.72 + Math.abs(stride) * 0.03;
+            obj.group.position.set(a.x, 0.03, a.z);
+          } else {
+            // Subtle breathing idle
+            obj.armL.rotation.x *= 0.9;
+            obj.armR.rotation.x *= 0.9;
+            obj.legL.rotation.x *= 0.9;
+            obj.legR.rotation.x *= 0.9;
+            obj.head.rotation.x *= 0.9;
+            obj.torso.position.y = 0.72 + Math.sin(tElapsed * 2.2 + a.x) * 0.012;
+            if (deskScreenMeshes[a.id]) {
+              deskScreenMeshes[a.id].forEach(m => m.emissiveIntensity = 0.22);
+            }
+          }
+
+          // Project 3D position -> crisp 2D label overlay
+          projVec.set(obj.group.position.x, 1.88, obj.group.position.z);
+          projVec.project(camera);
+          const sx = (projVec.x * 0.5 + 0.5) * w;
+          const sy = (-projVec.y * 0.5 + 0.5) * h;
+          lbl.style.left = sx + 'px';
+          lbl.style.top = sy + 'px';
+
+          const pill = lbl.querySelector('.lbl-pill');
+          const dot = lbl.querySelector('.lbl-dot');
+          const txt = lbl.querySelector('.lbl-text');
+          const bar = lbl.querySelector('.lbl-bar');
+          const fill = lbl.querySelector('.lbl-fill');
+
+          const isSel = a.id === selectedAgentId;
+          pill.className = isSel
+            ? 'lbl-pill px-2.5 py-1 rounded-lg bg-slate-900 text-white border border-slate-700 shadow-lg flex items-center gap-1.5 text-[11px] font-semibold'
+            : 'lbl-pill px-2.5 py-1 rounded-lg bg-white/95 text-slate-800 border border-slate-300 shadow-md flex items-center gap-1.5 text-[11px] font-semibold';
+          dot.className = a.status === 'working'
+            ? 'lbl-dot w-2 h-2 rounded-full bg-amber-400 animate-pulse'
+            : 'lbl-dot w-2 h-2 rounded-full bg-emerald-500';
+          txt.textContent = a.status === 'working' ? `${a.name} (${Math.round(a.progress)}%)` : a.name;
+
+          if (a.status === 'working') {
+            bar.classList.remove('hidden');
+            fill.style.width = `${Math.min(100, a.progress)}%`;
+          } else {
+            bar.classList.add('hidden');
+          }
+        }
+
+        // Auto background tasks
+        if (autoSim) {
+          autoSimTimer += dt;
+          if (autoSimTimer > 7.5) {
+            autoSimTimer = 0;
+            const idleAgents = agents.filter(a => a.status === 'idle');
+            if (idleAgents.length > 0 && workingCount < 2) {
+              const pick = idleAgents[Math.floor(Math.random() * idleAgents.length)];
+              const demoTasks = {
+                ainin: 'Baca & verifikasi laporan masuk',
+                imam: 'Laporan intelijen strategis & risiko',
+                yubi: 'Laporan intelijen isu & sentimen',
+                pier: 'Laporan intelijen OSINT',
+                lukman: 'Laporan intelijen data & tren',
+                fauzi: 'Laporan intelijen media & berita',
+                jaka: 'Laporan intelijen jaringan & kontak',
+                ipul: 'Laporan intelijen siber & teknis',
+                wawa: 'Laporan intelijen wilayah & lapangan',
+                hadi: 'Laporan intelijen operasional',
+                paul: 'Catat & arsipkan dokumen masuk',
+                dwi: 'Cek reminder & indeks arsip'
+              };
+              assignTask(pick.id, demoTasks[pick.id] || 'Sinkronisasi tugas', 'Normal', true);
+            }
+          }
+        }
+
+        document.getElementById('statWorking').textContent = workingCount;
+        document.getElementById('statDone').textContent = completedCount;
+
+        updateCameraTransform(false);
+        renderer.render(scene, camera);
+      }
+
+
+      // --- Document Editor, Upload & WhatsApp Integration ---
+      let docs = [
+        {
+          id: 1,
+          title: 'Draf Laporan Kantor.txt',
+          content: 'STRUKTUR TUGAS KANTOR AI:\n\n1. PEMBACA & PENGIRIM LAPORAN FINAL\n- Ainin: Membaca, memverifikasi, dan mengirim laporan ke WhatsApp.\n\n2. PENGARSIPAN, DOKUMEN MASUK & REMINDER\n- Paul: Pencatatan dokumen masuk, pengarsipan, dan reminder.\n- Dwi: Manajemen arsip, pencatatan dokumen masuk, dan reminder.\n\n3. TIM LAPORAN INTELIJEN (9 BIDANG)\n- Imam: Intelijen Strategis & Risiko\n- Yubi: Intelijen Isu & Sentimen Publik\n- Pier: Intelijen Sumber Terbuka (OSINT)\n- Lukman: Intelijen Data & Tren Angka\n- Fauzi: Intelijen Media & Berita\n- Jaka: Intelijen Jaringan & Kontak\n- Ipul: Intelijen Siber & Teknologi\n- Wawa: Intelijen Wilayah & Lapangan\n- Hadi: Intelijen Operasional & Patroli',
+          updatedBy: 'Ainin'
+        }
+      ];
+      let activeDocId = 1;
+      let docSeq = 2;
+      let savedWaNumber = '';
+      try {
+        savedWaNumber = localStorage.getItem('kantor_ai_wa') || '';
+      } catch (err) {
+        savedWaNumber = '';
+      }
+
+      const waInput = document.getElementById('waNumberInput');
+      waInput.value = savedWaNumber;
+
+      function normalizeWaNumber(raw) {
+        let num = (raw || '').replace(/[^0-9]/g, '');
+        if (num.startsWith('0')) num = '62' + num.slice(1);
+        return num;
+      }
+
+      function sendTextToWhatsApp(text) {
+        const num = normalizeWaNumber(waInput.value || savedWaNumber);
+        const encoded = encodeURIComponent(text.slice(0, 3500));
+        const url = num ? `https://wa.me/${num}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+        showToast(num ? `Membuka WhatsApp ke ${num}...` : 'Membuka WhatsApp (pilih kontak tujuan)...');
+      }
+
+      document.getElementById('btnSaveWa').addEventListener('click', () => {
+        const clean = normalizeWaNumber(waInput.value);
+        savedWaNumber = clean;
+        waInput.value = clean;
+        try { localStorage.setItem('kantor_ai_wa', clean); } catch (err) {}
+        showToast(clean ? `Nomor WhatsApp disimpan: ${clean}` : 'Nomor WhatsApp dikosongkan');
+      });
+
+      function switchToDocsTab() {
+        document.querySelectorAll('.side-tab').forEach(b => {
+          const isDocs = b.dataset.tab === 'docs';
+          b.className = isDocs
+            ? 'side-tab flex-1 py-2 text-[11px] font-semibold rounded-t-lg border-b-2 border-slate-900 text-slate-900 bg-white'
+            : 'side-tab flex-1 py-2 text-[11px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+        });
+        document.getElementById('panelChat').classList.add('hidden');
+        document.getElementById('panelTasks').classList.add('hidden');
+        document.getElementById('panelDocs').classList.remove('hidden');
+      }
+
+      function renderDocs() {
+        document.getElementById('tabDocCount').textContent = docs.length;
+        const bar = document.getElementById('docListBar');
+        bar.innerHTML = '';
+        for (const d of docs) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = d.id === activeDocId
+            ? 'px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-semibold shrink-0'
+            : 'px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-medium shrink-0';
+          btn.textContent = d.title;
+          btn.addEventListener('click', () => {
+            saveCurrentDocFromInputs();
+            activeDocId = d.id;
+            renderDocs();
+          });
+          bar.appendChild(btn);
+        }
+        const cur = docs.find(d => d.id === activeDocId);
+        if (cur) {
+          document.getElementById('docTitleInput').value = cur.title;
+          document.getElementById('docContentInput').value = cur.content;
+        }
+      }
+
+      function saveCurrentDocFromInputs() {
+        const cur = docs.find(d => d.id === activeDocId);
+        if (!cur) return;
+        cur.title = document.getElementById('docTitleInput').value.trim() || cur.title;
+        cur.content = document.getElementById('docContentInput').value;
+      }
+
+      document.getElementById('docTitleInput').addEventListener('input', saveCurrentDocFromInputs);
+      document.getElementById('docContentInput').addEventListener('input', saveCurrentDocFromInputs);
+
+      const fileInput = document.getElementById('docFileInput');
+      document.getElementById('btnUploadDoc').addEventListener('click', () => fileInput.click());
+      document.getElementById('btnChatUpload').addEventListener('click', () => {
+        switchToDocsTab();
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const newDoc = {
+            id: docSeq++,
+            title: file.name,
+            content: String(reader.result || ''),
+            updatedBy: 'Upload'
+          };
+          docs.unshift(newDoc);
+          activeDocId = newDoc.id;
+          renderDocs();
+          const ag = agents.find(a => a.id === selectedAgentId);
+          if (ag) {
+            ag.messages.push({ from: 'agent', text: `Dokumen "${file.name}" sudah diterima di tab Dokumen. Mau saya rapikan, ringkas, atau edit bagian tertentu?`, time: getTime() });
+            renderChat();
+          }
+          showToast(`Berhasil upload: ${file.name}`);
+        };
+        reader.onerror = () => showToast('Gagal membaca file. Gunakan format .txt / .md / .csv / .json.');
+        reader.readAsText(file);
+        fileInput.value = '';
+      });
+
+      document.getElementById('btnNewDoc').addEventListener('click', () => {
+        saveCurrentDocFromInputs();
+        const ag = agents.find(a => a.id === selectedAgentId);
+        const newDoc = {
+          id: docSeq++,
+          title: `Dokumen Baru ${docSeq - 1}.txt`,
+          content: `Judul: Dokumen Baru\nDibuat bersama: ${ag ? ag.name : 'Tim Kantor AI'}\nTanggal: ${new Date().toLocaleDateString('id-ID')}\n\nTulis isi atau gunakan tombol edit agen di bawah.`,
+          updatedBy: ag ? ag.name : 'Tim'
+        };
+        docs.unshift(newDoc);
+        activeDocId = newDoc.id;
+        renderDocs();
+        showToast('Dokumen baru dibuat');
+      });
+
+      function applyAgentDocEdit(mode, customText = '') {
+        saveCurrentDocFromInputs();
+        const cur = docs.find(d => d.id === activeDocId);
+        const ag = agents.find(a => a.id === selectedAgentId) || agents[0];
+        if (!cur) return;
+
+        const text = (cur.content || '').trim();
+        if (!text) {
+          showToast('Isi dokumen masih kosong');
+          return;
+        }
+
+        let updated = text;
+        if (mode === 'rapikan') {
+          updated = text.split(/\n+/).map(l => l.trim()).filter(Boolean).join('\n\n');
+        } else if (mode === 'ringkas') {
+          const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+          const pick = lines.slice(0, Math.min(4, lines.length)).map(l => `• ${l.replace(/^[-•*]\s*/, '')}`);
+          updated = `Ringkasan (${ag.name}):\n` + pick.join('\n');
+        } else if (mode === 'formal') {
+          updated = `Yth. Bapak/Ibu,\n\nBerikut saya sampaikan isi dokumen yang telah dirapikan:\n\n${text}\n\nHormat kami,\n${ag.name} — Kantor AI`;
+        } else if (mode === 'santai') {
+          updated = `Halo! Ini versi ringkas & santainya ya:\n\n${text}\n\n— Dirapikan oleh ${ag.name}`;
+        } else if (customText) {
+          updated = `${text}\n\n---\n[Catatan Edit oleh ${ag.name} — "${customText}"]\nSudah ditinjau dan siap dilanjutkan ke versi final.`;
+        }
+
+        cur.content = updated;
+        cur.updatedBy = ag.name;
+        renderDocs();
+        assignTask(ag.id, `Edit dokumen "${cur.title}" (${mode === 'custom' ? customText : mode})`, 'Normal', true);
+        showToast(`${ag.name} sedang memproses edit dokumen...`);
+      }
+
+      document.querySelectorAll('.doc-action-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyAgentDocEdit(btn.dataset.docAction));
+      });
+
+      document.getElementById('docEditForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('docEditInstruction');
+        const instr = inp.value.trim();
+        if (!instr) return;
+        inp.value = '';
+        applyAgentDocEdit('custom', instr);
+      });
+
+      document.getElementById('btnDownloadDoc').addEventListener('click', () => {
+        saveCurrentDocFromInputs();
+        const cur = docs.find(d => d.id === activeDocId);
+        if (!cur) return;
+        const blob = new Blob([cur.content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = cur.title.endsWith('.txt') || cur.title.endsWith('.md') ? cur.title : `${cur.title}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Mengunduh ${a.download}`);
+      });
+
+      document.getElementById('btnSendDocWa').addEventListener('click', () => {
+        saveCurrentDocFromInputs();
+        const cur = docs.find(d => d.id === activeDocId);
+        if (!cur) return;
+        sendTextToWhatsApp(`*${cur.title}*\n\n${cur.content}`);
+      });
+
+      window.addEventListener('load', () => {
+        onResize();
+        updateCameraTransform(true);
+        renderRoster();
+        renderSelectedHeader();
+        renderChat();
+        renderTasks();
+        renderDocs();
+        assignTask('pier', 'Laporan intelijen OSINT harian', 'Normal', true);
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
 </html>
