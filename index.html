@@ -173,13 +173,16 @@
     <aside id="sidePanel" class="w-full sm:w-96 lg:w-[370px] bg-white border-l border-slate-200 flex flex-col shrink-0 z-40 absolute lg:relative inset-y-0 right-0 transform translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-xl lg:shadow-none">
 
       <div class="flex border-b border-slate-200 bg-slate-50 px-2 pt-2 gap-1 shrink-0">
-        <button data-tab="chat" class="side-tab flex-1 py-2 text-[11px] font-semibold rounded-t-lg border-b-2 border-slate-900 text-slate-900 bg-white">
+        <button data-tab="chat" class="side-tab flex-1 py-2 text-[10.5px] font-semibold rounded-t-lg border-b-2 border-slate-900 text-slate-900 bg-white">
           Chat
         </button>
-        <button data-tab="docs" class="side-tab flex-1 py-2 text-[11px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800">
-          Dokumen (<span id="tabDocCount">1</span>)
+        <button data-tab="issues" class="side-tab flex-1 py-2 text-[10.5px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          Isu (<span id="tabIssueCount">0</span>)
         </button>
-        <button data-tab="tasks" class="side-tab flex-1 py-2 text-[11px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+        <button data-tab="docs" class="side-tab flex-1 py-2 text-[10.5px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+          Dok (<span id="tabDocCount">1</span>)
+        </button>
+        <button data-tab="tasks" class="side-tab flex-1 py-2 text-[10.5px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800">
           Tugas (<span id="tabTaskCount">0</span>)
         </button>
         <button id="btnCloseSidebar" type="button" class="lg:hidden px-2.5 py-2 text-xs text-slate-500 hover:text-slate-800">✕</button>
@@ -200,6 +203,50 @@
         </form>
       </div>
 
+
+
+      <!-- Tab: Isu Patroli (Wawa & Hadi) -->
+      <div id="panelIssues" class="hidden flex-1 flex flex-col overflow-hidden bg-[#f8fafc]">
+        <div class="p-2.5 bg-white border-b border-slate-200 space-y-2 shrink-0">
+          <div class="flex items-center justify-between gap-1.5">
+            <div>
+              <div class="text-xs font-bold text-slate-800">Daftar Berita &amp; Isu Patroli</div>
+              <div class="text-[10px] text-slate-500">Wawa (Media Online) &amp; Hadi (Medsos) &bull; Min. 3 sumber</div>
+            </div>
+            <button id="btnRunPatrol" type="button" class="px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[10.5px] font-semibold shrink-0">
+              Patroli
+            </button>
+          </div>
+          <!-- Threat Filter Pills -->
+          <div class="flex flex-wrap gap-1">
+            <button data-cat="all" type="button" class="issue-filter px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 text-white">Semua</button>
+            <button data-cat="Keamanan NKRI" type="button" class="issue-filter px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 hover:bg-red-50 hover:text-red-700">Keamanan</button>
+            <button data-cat="Ekonomi" type="button" class="issue-filter px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700">Ekonomi</button>
+            <button data-cat="Kedaulatan NKRI" type="button" class="issue-filter px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700">Kedaulatan</button>
+          </div>
+          <!-- Toggle Add Issue -->
+          <button id="btnToggleAddIssue" type="button" class="w-full py-1.5 rounded-lg border border-dashed border-slate-300 text-[10.5px] font-semibold text-slate-600 hover:bg-slate-50">
+            + Input Berita / Isu &amp; Sumber (Min. 3)
+          </button>
+          <form id="addIssueForm" class="hidden space-y-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200">
+            <input id="issueTitleInput" type="text" required placeholder="Judul isu / berita..." class="w-full px-2 py-1 text-[11px] rounded border border-slate-300 bg-white" />
+            <div class="grid grid-cols-2 gap-1.5">
+              <select id="issueCatInput" class="px-2 py-1 text-[10.5px] rounded border border-slate-300 bg-white">
+                <option value="Keamanan NKRI">Keamanan NKRI</option>
+                <option value="Ekonomi">Ekonomi</option>
+                <option value="Kedaulatan NKRI">Kedaulatan NKRI</option>
+              </select>
+              <select id="issueScoutInput" class="px-2 py-1 text-[10.5px] rounded border border-slate-300 bg-white">
+                <option value="Wawa">Wawa (Media Online)</option>
+                <option value="Hadi">Hadi (Media Sosial)</option>
+              </select>
+            </div>
+            <textarea id="issueSourcesInput" rows="3" placeholder="1 baris = 1 sumber (Nama Media - URL)&#10;Min. 3 sumber agar bisa dibuat LAPINTEL" class="w-full p-2 text-[10.5px] rounded border border-slate-300 bg-white resize-none"></textarea>
+            <button type="submit" class="w-full py-1.5 rounded bg-slate-900 text-white text-[10.5px] font-semibold">Simpan Isu ke Antrean</button>
+          </form>
+        </div>
+        <div id="issueList" class="flex-1 overflow-y-auto p-2.5 space-y-2 scrollbar-thin"></div>
+      </div>
 
       <!-- Tab: Dokumen & WhatsApp -->
       <div id="panelDocs" class="hidden flex-1 flex flex-col overflow-hidden bg-[#f8fafc]">
@@ -409,7 +456,7 @@
           replies: ['Siap, analisa risiko strategis sedang saya susun untuk Ainin.', 'Poin ancaman dan peluang utama sudah saya petakan.', 'Laporan strategis selesai dan siap dibaca Ainin.']
         },
         {
-          id: 'yubi', name: 'Yubi', role: 'Intelijen Isu & Sentimen Publik', room: 'Lobby & Komando',
+          id: 'yubi', name: 'Yubi', role: 'Laporan Intelijen Isu & Sentimen', room: 'Lobby & Komando',
           color: '#fb923c', shirt: 0xfb923c, hair: 0x4a2511, skin: 0xf4cbb0, pants: 0x334155,
           x: -3.2, z: -0.9, rotY: 0, deskPos: null,
           status: 'patrol', progress: 0, currentTask: null,
@@ -465,23 +512,23 @@
           replies: ['Oke, pantauan celah keamanan dan isu teknis sedang saya cek.', 'Laporan intelijen siber sudah diperbarui.', 'Temuan teknis siap dibaca Ainin.']
         },
         {
-          id: 'wawa', name: 'Wawa', role: 'Intelijen Wilayah & Lapangan', room: 'Operasi & Coding',
+          id: 'wawa', name: 'Wawa', role: 'Patroli Media Online & Berita', room: 'Operasi & Coding',
           color: '#8b5cf6', shirt: 0x8b5cf6, hair: 0x4a2511, skin: 0xf4cbb0, pants: 0x334155,
           x: -0.6, z: 2.5, rotY: Math.PI, deskPos: { x: -0.6, z: 1.5 },
           status: 'idle', progress: 0, currentTask: null,
           quickPrompts: ['Buat laporan situasi wilayah', 'Rekap perkembangan lapangan', 'Serahkan laporan ke Ainin'],
-          messages: [{ from: 'agent', text: 'Hai, saya Wawa! Saya menyusun laporan intelijen wilayah dan pemetaan kondisi lapangan.', time: getTime() }],
+          messages: [{ from: 'agent', text: 'Hai, saya Wawa! Saya patroli media online untuk mencari isu Keamanan, Ekonomi, & Kedaulatan NKRI lengkap dengan min. 3 sumber lalu melemparkannya ke tim pembuat LAPINTEL.', time: getTime() }],
           replies: ['Siap, kondisi wilayah dan catatan lapangan sedang saya himpun.', 'Laporan pemetaan wilayah sudah lengkap.', 'Ringkasan lapangan siap masuk ke meja Ainin.']
         },
         {
-          id: 'hadi', name: 'Hadi', role: 'Intelijen Operasional & Patroli', room: 'Arsip & Server',
+          id: 'hadi', name: 'Hadi', role: 'Patroli Media Sosial & Isu', room: 'Arsip & Server',
           color: '#f59e0b', shirt: 0xf59e0b, hair: 0x3e2723, skin: 0xe0ad87, pants: 0x475569,
           x: 2.3, z: 3.1, rotY: 0, deskPos: null,
           status: 'patrol', progress: 0, currentTask: null,
           patrolPoints: [{ x: 2.3, z: 3.1 }, { x: 2.3, z: 0.4 }, { x: 0.1, z: 0.4 }, { x: 0.1, z: 4.1 }, { x: 2.8, z: 4.1 }],
           patrolIdx: 0,
           quickPrompts: ['Buat laporan operasional harian', 'Antar laporan tim ke Ainin', 'Koordinasikan arsip ke Paul & Dwi'],
-          messages: [{ from: 'agent', text: 'Halo! Saya Hadi. Saya menyusun laporan intelijen operasional sekaligus keliling antar ruangan mengantar berkas ke Ainin.', time: getTime() }],
+          messages: [{ from: 'agent', text: 'Halo! Saya Hadi! Saya patroli media sosial & isu viral terkait stabilitas NKRI, memverifikasi sumbernya, lalu melempar isu tersebut ke tim pembuat LAPINTEL.', time: getTime() }],
           replies: ['Siap! Laporan operasional sudah saya buat dan antar ke Ainin.', 'Pergerakan lintas divisi sudah saya pantau.', 'Beres, semua laporan tim sudah terkumpul untuk Ainin.']
         },
         {
@@ -1299,6 +1346,7 @@
           });
           btn.className = 'side-tab flex-1 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-slate-900 text-slate-900 bg-white';
           document.getElementById('panelChat').classList.toggle('hidden', target !== 'chat');
+          document.getElementById('panelIssues').classList.toggle('hidden', target !== 'issues');
           document.getElementById('panelDocs').classList.toggle('hidden', target !== 'docs');
           document.getElementById('panelTasks').classList.toggle('hidden', target !== 'tasks');
         });
@@ -1611,6 +1659,7 @@
             : 'side-tab flex-1 py-2 text-[11px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800';
         });
         document.getElementById('panelChat').classList.add('hidden');
+        document.getElementById('panelIssues').classList.add('hidden');
         document.getElementById('panelTasks').classList.add('hidden');
         document.getElementById('panelDocs').classList.remove('hidden');
       }
@@ -2013,8 +2062,8 @@
           fauzi: 'Kliping media & berita',
           jaka: 'Pemetaan jaringan & kontak',
           ipul: 'Status siber & teknologi',
-          wawa: 'Laporan situasi wilayah',
-          hadi: 'Rekap patroli operasional',
+          wawa: 'Patroli media online & cari 3 sumber',
+          hadi: 'Patroli medsos & saring isu NKRI',
           paul: 'Pencatatan dokumen masuk hari ini',
           dwi: 'Daftar reminder & arsip aktif'
         };
@@ -2022,6 +2071,208 @@
         selectAgent('ainin');
         sendChatToAgentAI('ainin', 'Tolong buat ringkasan Briefing Harian dari laporan intelijen 9 agen (Imam, Yubi, Pier, Lukman, Fauzi, Jaka, Ipul, Wawa, Hadi) serta status arsip & reminder dari Paul dan Dwi dalam format siap kirim ke WhatsApp.');
         showToast('Briefing Harian dimulai — semua agen melapor ke Ainin!');
+      });
+
+
+      // --- Pipeline Isu Patroli (Wawa & Hadi) -> Analis -> Paul/Dwi -> Ainin ---
+      const analysts = [
+        { id: 'imam', name: 'Imam (Strategis & Risiko)' },
+        { id: 'yubi', name: 'Yubi (Isu & Sentimen)' },
+        { id: 'pier', name: 'Pier (OSINT)' },
+        { id: 'lukman', name: 'Lukman (Data & Tren)' },
+        { id: 'fauzi', name: 'Fauzi (Media & Berita)' },
+        { id: 'jaka', name: 'Jaka (Jaringan & Kontak)' },
+        { id: 'ipul', name: 'Ipul (Siber & Teknologi)' }
+      ];
+
+      let issueFilter = 'all';
+      let issueSeq = 4;
+      let issues = [
+        {
+          id: 1,
+          title: 'Ancaman Ransomware & Gangguan Infrastruktur Layanan Publik Digital',
+          category: 'Keamanan NKRI',
+          scout: 'Wawa',
+          status: 'Siap LAPINTEL',
+          assignedTo: 'ipul',
+          sources: [
+            'Media Nasional A - https://contoh-berita-1.id/siber',
+            'Portal Keamanan B - https://contoh-berita-2.id/ransomware',
+            'Media Teknologi C - https://contoh-berita-3.id/layanan-publik'
+          ]
+        },
+        {
+          id: 2,
+          title: 'Gejolak Harga Pangan & Tekanan Distribusi Logistik Strategis',
+          category: 'Ekonomi',
+          scout: 'Wawa',
+          status: 'Siap LAPINTEL',
+          assignedTo: 'lukman',
+          sources: [
+            'Berita Ekonomi A - https://contoh-ekonomi-1.id/pangan',
+            'Portal Bisnis B - https://contoh-ekonomi-2.id/logistik',
+            'Media Finansial C - https://contoh-ekonomi-3.id/inflasi'
+          ]
+        },
+        {
+          id: 3,
+          title: 'Isu Pelanggaran Batas Wilayah Laut & Aktivitas Kapal Asing (Menunggu Sumber)',
+          category: 'Kedaulatan NKRI',
+          scout: 'Hadi',
+          status: 'Perlu Sumber',
+          assignedTo: 'imam',
+          sources: [
+            'Pantauan Media Sosial X - thread viral',
+            'Sumber Lokal Daerah - laporan awal'
+          ]
+        }
+      ];
+
+      function categoryBadgeClass(cat) {
+        if (cat === 'Keamanan NKRI') return 'bg-red-50 text-red-700 border-red-200';
+        if (cat === 'Ekonomi') return 'bg-amber-50 text-amber-800 border-amber-200';
+        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      }
+
+      function renderIssues() {
+        const list = document.getElementById('issueList');
+        const readyCount = issues.filter(i => i.sources.length >= 3).length;
+        document.getElementById('tabIssueCount').textContent = issues.length;
+        list.innerHTML = '';
+
+        const filtered = issueFilter === 'all' ? issues : issues.filter(i => i.category === issueFilter);
+        if (filtered.length === 0) {
+          list.innerHTML = '<div class="text-center py-8 text-xs text-slate-400">Belum ada isu di kategori ini.</div>';
+          return;
+        }
+
+        for (const item of filtered) {
+          const validSources = item.sources.length >= 3;
+          const card = document.createElement('div');
+          card.className = 'p-2.5 rounded-xl bg-white border border-slate-200 shadow-sm space-y-2';
+
+          const srcBadge = validSources
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9.5px] font-bold">${item.sources.length}/3 Sumber ✓</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[9.5px] font-bold">${item.sources.length}/3 Sumber (Kurang)</span>`;
+
+          const sourcesHtml = item.sources.map(src => `<li class="truncate text-[10px] text-slate-600">• ${escapeHtml(src)}</li>`).join('');
+          const analystOpts = analysts.map(an => `<option value="${an.id}" ${item.assignedTo === an.id ? 'selected' : ''}>${an.name}</option>`).join('');
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-1.5">
+              <span class="px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${categoryBadgeClass(item.category)}">${item.category}</span>
+              ${srcBadge}
+            </div>
+            <div class="text-[11.5px] font-bold text-slate-800 leading-snug">${escapeHtml(item.title)}</div>
+            <div class="text-[10px] text-slate-500">Temuan: <b>${escapeHtml(item.scout)}</b> &bull; Status: <b>${escapeHtml(item.status)}</b></div>
+            <ul class="space-y-0.5 bg-slate-50 p-1.5 rounded border border-slate-100">${sourcesHtml}</ul>
+            <div class="flex items-center gap-1.5 pt-0.5">
+              <select class="issue-analyst flex-1 min-w-0 px-1.5 py-1 text-[10px] rounded border border-slate-300 bg-white">${analystOpts}</select>
+              <button type="button" class="btn-make-lapintel px-2 py-1 rounded text-[10px] font-semibold shrink-0 ${validSources ? 'bg-slate-900 hover:bg-slate-800 text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                Buat LAPINTEL
+              </button>
+            </div>
+            ${!validSources ? '<button type="button" class="btn-add-src text-[10px] font-semibold text-orange-600 hover:underline">+ Tambah 1 sumber verifikasi</button>' : ''}
+          `;
+
+          card.querySelector('.issue-analyst').addEventListener('change', (e) => {
+            item.assignedTo = e.target.value;
+          });
+
+          const addSrcBtn = card.querySelector('.btn-add-src');
+          if (addSrcBtn) {
+            addSrcBtn.addEventListener('click', () => {
+              item.sources.push(`Sumber Verifikasi #${item.sources.length + 1} - ditambahkan ${item.scout} (${getTime()})`);
+              if (item.sources.length >= 3) item.status = 'Siap LAPINTEL';
+              renderIssues();
+              showToast(`Sumber ditambahkan (${item.sources.length}/3)`);
+            });
+          }
+
+          card.querySelector('.btn-make-lapintel').addEventListener('click', () => {
+            if (item.sources.length < 3) {
+              showToast('Minimal 3 sumber berbeda sebelum dibuat LAPINTEL!');
+              return;
+            }
+            const analyst = agents.find(a => a.id === item.assignedTo) || agents[3];
+            const d = new Date();
+            const roman = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][d.getMonth()];
+            const srcLines = item.sources.map((sr, idx) => `${idx + 1}. ${sr}`).join('\n');
+
+            const draft = `RAHASIA\nBADAN INTELIJEN NEGARA\nDEPUTI-VI\n\nLAPORAN INTELIJEN\nNomor : LAPINT-   /DE-VI/${roman}/${d.getFullYear()}\n\nKepada   : Yth. Deputi-VI BIN\nDari     : Direktur-65\nTembusan : Yth. Direktur-61\nHal      : ${item.title}\nNilai    : C-3\nKategori : ${item.category}\n\nI. INDIKASI\nPada ${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, diperoleh informasi terkait ${item.title} hasil patroli ${item.scout}. Sehubungan dengan hal tersebut dapat dilaporkan sebagai berikut:\nA. [Fakta utama terverifikasi dari minimal 3 sumber]\nB. [Kronologi dan perkembangan terkini]\n\nSUMBER VERIFIKASI (MIN. 3 SUMBER):\n${srcLines}\n\nII. ANALISA\nA. Keterkaitan dengan kategori ancaman: ${item.category}.\nB. [Analisa pola risiko dan proyeksi eskalasi oleh ${analyst.name}]\n\nIII. DAMPAK\nA. [Dampak langsung terhadap stabilitas nasional/publik]\nB. [Dampak lanjutan yang perlu diwaspadai]\n\nIV. UPAYA\nA. Pemantauan berkelanjutan oleh Deputi-VI BIN.\nB. Pencatatan arsip oleh Paul & Dwi, verifikasi akhir oleh Ainin.\n\nV. SARAN TINDAK\nA. [Rekomendasi langkah mitigasi lintas instansi]\nB. [Penguatan koordinasi dan deteksi dini]\n\nDemikian mohon menjadi periksa dan petunjuk lebih lanjut.\n\nAutentikasi :\n\nRAHASIA`;
+
+            const newDoc = {
+              id: docSeq++,
+              title: `LAPINTEL - ${item.title.slice(0, 32)}.txt`,
+              content: draft,
+              updatedBy: analyst.name
+            };
+            docs.unshift(newDoc);
+            activeDocId = newDoc.id;
+            item.status = `Dikerjakan ${analyst.name}`;
+
+            assignTask(analyst.id, `Buat LAPINTEL: ${item.title}`, 'Tinggi', true);
+            assignTask('paul', `Arsipkan LAPINTEL: ${item.title}`, 'Normal', true);
+            assignTask('dwi', `Catat & reminder LAPINTEL: ${item.title}`, 'Normal', true);
+            assignTask('ainin', `Review & kirim WA: ${item.title}`, 'Tinggi', true);
+
+            renderIssues();
+            renderDocs();
+            switchToDocsTab();
+            selectAgent(analyst.id);
+            showToast(`Isu dilempar ke ${analyst.name} → draf LAPINTEL siap di tab Dok!`);
+          });
+
+          list.appendChild(card);
+        }
+      }
+
+      document.querySelectorAll('.issue-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          issueFilter = btn.dataset.cat;
+          document.querySelectorAll('.issue-filter').forEach(b => {
+            b.className = b === btn
+              ? 'issue-filter px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900 text-white'
+              : 'issue-filter px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-100 text-slate-600 hover:bg-slate-200';
+          });
+          renderIssues();
+        });
+      });
+
+      document.getElementById('btnToggleAddIssue').addEventListener('click', () => {
+        document.getElementById('addIssueForm').classList.toggle('hidden');
+      });
+
+      document.getElementById('addIssueForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('issueTitleInput').value.trim();
+        const cat = document.getElementById('issueCatInput').value;
+        const scout = document.getElementById('issueScoutInput').value;
+        const srcs = document.getElementById('issueSourcesInput').value
+          .split(/\n+/)
+          .map(x => x.trim())
+          .filter(Boolean);
+        if (!title) return;
+        issues.unshift({
+          id: issueSeq++,
+          title,
+          category: cat,
+          scout,
+          status: srcs.length >= 3 ? 'Siap LAPINTEL' : 'Perlu Sumber',
+          assignedTo: cat === 'Ekonomi' ? 'lukman' : (cat === 'Kedaulatan NKRI' ? 'imam' : 'ipul'),
+          sources: srcs.length ? srcs : [`Temuan awal ${scout}`]
+        });
+        document.getElementById('issueTitleInput').value = '';
+        document.getElementById('issueSourcesInput').value = '';
+        document.getElementById('addIssueForm').classList.add('hidden');
+        renderIssues();
+        showToast(srcs.length >= 3 ? 'Isu terverifikasi (≥3 sumber) siap dibuat LAPINTEL!' : 'Isu disimpan (tambahkan hingga min. 3 sumber).');
+      });
+
+      document.getElementById('btnRunPatrol').addEventListener('click', () => {
+        assignTask('wawa', 'Patroli media online (Keamanan, Ekonomi, Kedaulatan)', 'Tinggi', true);
+        assignTask('hadi', 'Patroli media sosial & verifikasi min. 3 sumber', 'Tinggi', true);
+        showToast('Wawa & Hadi sedang berpatroli mencari isu & sumber!');
       });
 
       window.addEventListener('load', () => {
@@ -2032,6 +2283,7 @@
         renderChat();
         renderTasks();
         renderDocs();
+        renderIssues();
         assignTask('pier', 'Laporan intelijen OSINT harian', 'Normal', true);
         requestAnimationFrame(animate);
       });
