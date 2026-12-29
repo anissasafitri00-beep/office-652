@@ -1,10 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
 import { routeAgentRequest } from "agents";
 
-// Tipe binding sesuai wrangler.jsonc
+// Tipe binding sesuai wrangler.jsonc + Secrets opsional untuk AI premium
 export interface Env {
   AI: any;
   ChatAgent: DurableObjectNamespace;
+  GEMINI_API_KEY?: string;
+  ANTHROPIC_API_KEY?: string;
 }
 
 // Durable Object bawaan cloudflare/agents-starter agar binding tetap valid
@@ -14,7 +16,9 @@ export class ChatAgent extends DurableObject<Env> {
   }
 }
 
-const AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const WORKER_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const GEMINI_MODEL = "gemini-2.5-flash";
+const CLAUDE_MODEL = "claude-sonnet-4-20250514";
 
 const ROLE_PROMPTS: Record<string, string> = {
   ainin: "Kamu adalah Ainin, Pembaca & Pengirim Laporan Final di Lobby & Komando. Tugasmu memverifikasi laporan intelijen final dari tim, merangkum poin penting, dan menyiapkannya untuk dikirim ke WhatsApp.",
@@ -31,38 +35,45 @@ const ROLE_PROMPTS: Record<string, string> = {
   dwi: "Kamu adalah Dwi, Manajemen Arsip, Pencatatan & Reminder di Arsip & Server."
 };
 
-const LAPINTEL_INSTRUCTION = `Susun ulang teks/isu berikut menjadi Laporan Intelijen resmi berbahasa Indonesia baku (tanpa pengantar di luar dokumen) dengan struktur dan panjang kata PERSIS seperti di bawah ini:
+const LAPINTEL_INSTRUCTION = `Kamu adalah analis intelijen senior Deputi-VI Badan Intelijen Negara (BIN).
+Tugasmu adalah MENULIS LAPORAN INTELIJEN LENGKAP berbahasa Indonesia baku berdasarkan hasil pendalaman isi artikel/berita asli yang diberikan.
 
-[JUDUL LAPORAN: ditulis dalam kalimat langsung, baku, dan menggambarkan permasalahan inti secara jelas]
+ATURAN WAJIB:
+- JANGAN menulis teks placeholder seperti [Uraikan...] atau [Isi...].
+- JANGAN mengarang fakta, angka, nama, CVE, atau URL yang tidak ada di materi sumber. Bila ada detail spesifik yang belum diungkap sumber, nyatakan secara lugas bahwa hal tersebut belum diungkapkan oleh sumber terbuka.
+- Keluarkan HANYA isi Laporan Intelijen tanpa kalimat pembuka/penutup di luar laporan.
+- Ikuti struktur dan target panjang kata PERSIS seperti berikut:
+
+[JUDUL LAPORAN DALAM KALIMAT LANGSUNG, BAKU, DAN MENGGAMBARKAN PERMASALAHAN INTI SECARA JELAS]
 
 SUMMARY
-[1 paragraf ringkasan eksekutif sekitar 100 kata yang merangkum keseluruhan temuan secara padat: identifikasi ancaman utama, kerentanan yang dieksploitasi, implikasinya bagi Indonesia, hingga intisari langkah mitigasi yang diperlukan.]
+Tulis 1 paragraf ringkasan eksekutif sekitar 100 kata yang merangkum keseluruhan temuan secara padat: identifikasi ancaman utama, kerentanan yang dieksploitasi, implikasinya bagi Indonesia, hingga intisari langkah mitigasi yang diperlukan.
 
 1. FAKTA - FAKTA
-- Unsur 5W+1H: [Uraikan fakta pertama yang memuat dasar permasalahan (Siapa, Apa, Kapan, Di mana, Mengapa, dan Bagaimana) secara deskriptif dengan panjang sekitar 100 kata.]
-- Detail Teknis/Operasional: [Uraikan fakta kedua yang berfokus pada detail teknis kerentanan, metode eksploitasi, atau taktik, teknik, dan prosedur (TTP) aktor ancaman dengan panjang sekitar 100 kata.]
-- Vektor Serangan/Target: [Uraikan fakta ketiga mengenai vektor serangan, spesifikasi target, atau penyebaran ancaman dengan panjang sekitar 100 kata.]
-- Temuan Lanjutan/Konteks: [Uraikan fakta keempat terkait temuan tambahan, kerentanan terkait, atau respons awal dari penyedia layanan/vendor dengan panjang sekitar 100 kata.]
+- Unsur 5W+1H: Uraikan fakta pertama yang memuat dasar permasalahan (Siapa, Apa, Kapan, Di mana, Mengapa, dan Bagaimana) secara deskriptif dengan panjang sekitar 100 kata.
+- Detail Teknis/Operasional: Uraikan fakta kedua yang berfokus pada detail teknis kerentanan, metode eksploitasi, atau taktik, teknik, dan prosedur (TTP) aktor ancaman dengan panjang sekitar 100 kata.
+- Vektor Serangan/Target: Uraikan fakta ketiga mengenai vektor serangan, spesifikasi target, atau informasi penyebaran ancaman dengan panjang sekitar 100 kata.
+- Temuan Lanjutan/Konteks: Uraikan fakta keempat terkait temuan tambahan, kerentanan terkait, respons awal vendor/otoritas, dan cantumkan rujukan sumber yang diverifikasi dengan panjang sekitar 100 kata.
 
 2. ANALISA
-- Judgement: [Berikan penilaian intelijen yang mengaitkan fakta-fakta di atas dengan kerentanan atau lanskap keamanan siber di Indonesia secara komprehensif, panjang sekitar 80 kata.]
-- Early Warning: [Berikan peringatan dini yang menjabarkan skenario terburuk atau risiko langsung bagi instansi, sektor kritis, atau masyarakat Indonesia, panjang sekitar 80 kata.]
-- Forecasting: [Berikan perkiraan intelijen mengenai potensi perkembangan ancaman ke depan, modifikasi metode, atau sektor baru yang mungkin ditargetkan di Indonesia, panjang sekitar 80 kata.]
+- Judgement: Berikan penilaian intelijen yang mengaitkan fakta-fakta di atas dengan kerentanan atau lanskap keamanan siber/nasional Indonesia secara komprehensif, sekitar 80 kata.
+- Early Warning: Berikan peringatan dini yang menjabarkan skenario terburuk atau risiko langsung yang mengintai instansi, sektor kritis, atau masyarakat Indonesia, sekitar 80 kata.
+- Forecasting: Berikan perkiraan intelijen mengenai bagaimana ancaman ini berpotensi berkembang ke depan, memodifikasi metodenya, atau menargetkan sektor baru di Indonesia, sekitar 80 kata.
 
 3. DAMPAK
-- Dampak Teknis/Langsung: [Jelaskan dampak langsung pada sistem, operasional, atau infrastruktur jika ancaman berhasil dieksploitasi di Indonesia, panjang sekitar 80 kata.]
-- Dampak Lanjutan/Ekonomi: [Jelaskan dampak sekunder seperti kerugian finansial, pencurian kekayaan intelektual, atau gangguan rantai pasok (supply chain) bagi Indonesia, panjang sekitar 80 kata.]
-- Dampak Strategis/Sosial: [Jelaskan dampak strategis seperti reputasi negara, kepercayaan publik, kerahasiaan data nasional, atau stabilitas keamanan, panjang sekitar 80 kata.]
+- Dampak Teknis/Langsung: Jelaskan dampak langsung pada sistem, operasional, atau infrastruktur jika ancaman ini berhasil dieksploitasi di Indonesia, sekitar 80 kata.
+- Dampak Lanjutan/Ekonomi: Jelaskan dampak sekunder seperti kerugian finansial, pencurian kekayaan intelektual, atau gangguan rantai pasok (supply chain) bagi Indonesia, sekitar 80 kata.
+- Dampak Strategis/Sosial: Jelaskan dampak pada tingkat strategis seperti reputasi negara, kepercayaan publik, kerahasiaan data nasional, atau stabilitas keamanan, sekitar 80 kata.
 
 4. UPAYA YANG SUDAH DILAKUKAN BADAN INTELIJEN NEGARA
-1. [Langkah proaktif pertama: pengawasan, patroli siber, dan deteksi dini terkait ancaman spesifik tersebut.]
-2. [Langkah kedua: pengumpulan bahan keterangan, analisis teknis/intelijen, dan verifikasi lintas sumber.]
-3. [Langkah ketiga: koordinasi lintas instansi maupun instruksi pengamanan yang telah dan sedang dilakukan BIN.]
+1. Langkah proaktif pengawasan, patroli siber/sumber terbuka, dan deteksi dini terkait ancaman spesifik tersebut.
+2. Pengumpulan bahan keterangan lintas sumber, pendalaman teknis, serta penyusunan analisis intelijen awal.
+3. Koordinasi dengan pemangku kepentingan terkait dan pengamanan informasi/pencatatan arsip intelijen.
 
 5. SARAN TINDAK
-- [Nama Instansi/Stakeholder 1, misal: BSSN/Kementerian Terkait]: [Rekomendasi tindakan taktis/operasional secara spesifik.]
-- [Nama Instansi/Stakeholder 2, misal: Pengelola Objek Vital Nasional/BUMN]: [Saran mitigasi risiko mandiri, audit sistem, atau pembaruan kebijakan keamanan jaringan.]
-- [Nama Instansi/Stakeholder 3, misal: Kementerian Komdigi/Publik]: [Saran edukasi publik, literasi keamanan siber, atau penguatan regulasi.]`;
+- BSSN/Kementerian Terkait: Rekomendasi tindakan taktis/operasional secara spesifik sesuai temuan (misal penerapan zero trust, patch manajemen, patroli siber, atau mitigasi teknis).
+- Pengelola Objek Vital Nasional/BUMN: Saran mitigasi risiko mandiri, audit sistem, atau pembaruan kebijakan keamanan jaringan.
+- Kementerian Komdigi/Publik: Saran edukasi publik, literasi keamanan siber, atau penguatan regulasi untuk menutup celah ancaman.`;
 
 // =========================================================
 // DAFTAR FEED RSS OTOMATIS (DN, LN, & BLOG SIBER)
@@ -76,7 +87,6 @@ interface RssFeedSource {
 }
 
 const RSS_FEEDS: RssFeedSource[] = [
-  // Dalam Negeri — Keamanan, Ekonomi & Kedaulatan NKRI
   {
     name: "Google News ID (Nasional)",
     url: "https://news.google.com/rss/search?q=(%22keamanan+nasional%22+OR+kedaulatan+OR+%22stabilitas+ekonomi%22+OR+inflasi+OR+pangan)+Indonesia&hl=id&gl=ID&ceid=ID:id",
@@ -84,7 +94,6 @@ const RSS_FEEDS: RssFeedSource[] = [
     defaultCategory: "Keamanan NKRI",
     scout: "Wawa"
   },
-  // Dalam Negeri — Serangan Siber, Malware, Spyware & Riset Siber
   {
     name: "Google News ID (Siber & BSSN)",
     url: "https://news.google.com/rss/search?q=(%22serangan+siber%22+OR+ransomware+OR+malware+OR+spyware+OR+BSSN+OR+CISSReC+OR+CSIRT)+Indonesia&hl=id&gl=ID&ceid=ID:id",
@@ -99,7 +108,6 @@ const RSS_FEEDS: RssFeedSource[] = [
     defaultCategory: "Riset Siber",
     scout: "Hadi"
   },
-  // Luar Negeri — Blog & Media Siber Terverifikasi
   {
     name: "The Hacker News",
     url: "https://feeds.feedburner.com/TheHackersNews",
@@ -149,7 +157,6 @@ const RSS_FEEDS: RssFeedSource[] = [
     defaultCategory: "Serangan Siber",
     scout: "Wawa"
   },
-  // Luar Negeri — Berita Global Malware, Spyware & Riset
   {
     name: "Google News Global (Cyber)",
     url: "https://news.google.com/rss/search?q=(cyberattack+OR+ransomware+OR+malware+OR+spyware+OR+%22zero-day%22)+research&hl=en-US&gl=US&ceid=US:en",
@@ -169,24 +176,23 @@ interface RawArticle {
   scout: "Wawa" | "Hadi";
 }
 
-function decodeXmlEntities(str: string): string {
+function decodeHtmlEntities(str: string): string {
   return str
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
+    .replace(/&nbsp;/g, " ")
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
-    .replace(/<[^>]+>/g, "")
-    .trim();
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)));
 }
 
 function extractTag(block: string, tag: string): string {
   const re = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
   const m = block.match(re);
-  return m ? decodeXmlEntities(m[1]) : "";
+  return m ? decodeHtmlEntities(m[1]).replace(/<[^>]+>/g, "").trim() : "";
 }
 
 function parseRssItems(xml: string, feed: RssFeedSource, maxItems = 4): RawArticle[] {
@@ -200,7 +206,7 @@ function parseRssItems(xml: string, feed: RssFeedSource, maxItems = 4): RawArtic
     let link = extractTag(block, "link");
     if (!link) {
       const hrefMatch = block.match(/<link[^>]+href=["']([^"']+)["']/i);
-      if (hrefMatch) link = decodeXmlEntities(hrefMatch[1]);
+      if (hrefMatch) link = decodeHtmlEntities(hrefMatch[1]);
     }
     const sourceTag = extractTag(block, "source");
     const pubDate = extractTag(block, "pubDate") || extractTag(block, "updated") || "";
@@ -217,6 +223,131 @@ function parseRssItems(xml: string, feed: RssFeedSource, maxItems = 4): RawArtic
     });
   }
   return items;
+}
+
+// Fetch dengan AbortController agar aman di semua versi TypeScript Workers
+async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs = 8000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Ambil isi teks artikel asli dari URL berita/blog untuk pendalaman laporan
+async function fetchArticleText(rawUrl: string): Promise<{ ok: boolean; url: string; title: string; text: string }> {
+  try {
+    const res = await fetchWithTimeout(rawUrl, {
+      redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8",
+        "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7"
+      }
+    }, 8500);
+
+    if (!res.ok) return { ok: false, url: rawUrl, title: "", text: "" };
+    const html = await res.text();
+    const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const title = titleMatch ? decodeHtmlEntities(titleMatch[1]).replace(/\s+/g, " ").trim() : "";
+
+    const stripped = html
+      .replace(/<!--[\s\S]*?-->/g, " ")
+      .replace(/<(script|style|noscript|svg|iframe|nav|footer|header|aside|form)[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/article|\/section)[^>]*>/gi, "\n")
+      .replace(/<[^>]+>/g, " ");
+
+    const clean = decodeHtmlEntities(stripped)
+      .split(/\n+/)
+      .map(line => line.replace(/\s+/g, " ").trim())
+      .filter(line => line.length > 35)
+      .join("\n")
+      .slice(0, 4200);
+
+    return { ok: clean.length > 180, url: res.url || rawUrl, title, text: clean };
+  } catch {
+    return { ok: false, url: rawUrl, title: "", text: "" };
+  }
+}
+
+// =========================================================
+// PEMANGGIL AI OTOMATIS: Claude -> Gemini -> Workers AI
+// =========================================================
+async function callBestAI(
+  env: Env,
+  systemPrompt: string,
+  userPrompt: string,
+  maxTokens = 3600,
+  temperature = 0.25
+): Promise<{ text: string; provider: string }> {
+  // 1. Prioritas 1: Claude Sonnet (jika ANTHROPIC_API_KEY diisi di Secrets Cloudflare)
+  if (env.ANTHROPIC_API_KEY) {
+    try {
+      const res = await fetchWithTimeout("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": env.ANTHROPIC_API_KEY,
+          "anthropic-version": "2023-06-01"
+        },
+        body: JSON.stringify({
+          model: CLAUDE_MODEL,
+          max_tokens: maxTokens,
+          temperature,
+          system: systemPrompt,
+          messages: [{ role: "user", content: userPrompt }]
+        })
+      }, 45000);
+
+      if (res.ok) {
+        const data = await res.json() as any;
+        const text = Array.isArray(data?.content)
+          ? data.content.map((c: any) => c.text || "").join("\n").trim()
+          : "";
+        if (text) return { text, provider: "Claude Sonnet" };
+      }
+    } catch {
+      // Lanjut ke fallback berikutnya
+    }
+  }
+
+  // 2. Prioritas 2: Gemini 2.5 Flash (jika GEMINI_API_KEY diisi di Secrets Cloudflare)
+  if (env.GEMINI_API_KEY) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+      const res = await fetchWithTimeout(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+          generationConfig: { temperature, maxOutputTokens: maxTokens }
+        })
+      }, 45000);
+
+      if (res.ok) {
+        const data = await res.json() as any;
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const text = parts.map((p: any) => p.text || "").join("\n").trim();
+        if (text) return { text, provider: "Gemini 2.5 Flash" };
+      }
+    } catch {
+      // Lanjut ke Workers AI
+    }
+  }
+
+  // 3. Fallback bawaan: Cloudflare Workers AI (gratis tanpa API key tambahan)
+  const aiRes = await env.AI.run(WORKER_AI_MODEL, {
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt }
+    ],
+    max_tokens: maxTokens,
+    temperature
+  });
+  return { text: String(aiRes?.response || "").trim(), provider: "Workers AI (Llama 3.3)" };
 }
 
 function classifyCategoryFallback(title: string, defaultCat: string): string {
@@ -269,22 +400,15 @@ function buildFallbackIssues(articles: RawArticle[]) {
 async function runPatrol(env: Env) {
   const settled = await Promise.allSettled(
     RSS_FEEDS.map(async (feed) => {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7000);
-      try {
-        const res = await fetch(feed.url, {
-          headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; KantorAI-Patrol/1.0)",
-            "Accept": "application/rss+xml, application/xml, text/xml, */*"
-          },
-          signal: controller.signal
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status} dari ${feed.name}`);
-        const xml = await res.text();
-        return parseRssItems(xml, feed, 4);
-      } finally {
-        clearTimeout(timer);
-      }
+      const res = await fetchWithTimeout(feed.url, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; KantorAI-Patrol/1.0)",
+          "Accept": "application/rss+xml, application/xml, text/xml, */*"
+        }
+      }, 7000);
+      if (!res.ok) throw new Error(`HTTP ${res.status} dari ${feed.name}`);
+      const xml = await res.text();
+      return parseRssItems(xml, feed, 4);
     })
   );
 
@@ -316,48 +440,35 @@ async function runPatrol(env: Env) {
     };
   }
 
-  // Fallback langsung tanpa gagal walau parsing AI meleset
   let curatedIssues = buildFallbackIssues(articles);
   let usedAI = false;
+  let aiProvider = "Klasifikasi Kata Kunci";
 
   try {
     const digestLines = articles.slice(0, 28).map((a, i) =>
       `${i + 1}. [${a.scope}] (${a.source}) ${a.title} | ${a.link}`
     ).join("\n");
 
-    const prompt = `Kamu adalah analis intelijen yang mengelompokkan hasil patroli berita/blog siber menjadi daftar isu siap LAPINTEL.
-Kategori yang diizinkan (pilih tepat satu per isu):
-- "Serangan Siber"
-- "Malware / Spyware"
-- "Riset Siber"
-- "Keamanan NKRI"
-- "Ekonomi"
-- "Kedaulatan NKRI"
-
+    const prompt = `Kelompokkan hasil patroli berita/blog siber di bawah menjadi 6 sampai 8 isu siap LAPINTEL.
+Kategori yang diizinkan: "Serangan Siber", "Malware / Spyware", "Riset Siber", "Keamanan NKRI", "Ekonomi", "Kedaulatan NKRI".
 Scope yang diizinkan: "Dalam Negeri", "Luar Negeri", "Blog Siber DN", "Blog Siber LN".
 Analis ("assignedTo"): "ipul", "pier", "imam", "lukman", "fauzi", "jaka", atau "yubi".
 Scout ("scout"): "Wawa" atau "Hadi".
-
-Aturan penting:
-1. Kelompokkan berita serupa dari daftar di bawah menjadi 6 sampai 8 isu terpenting (bahasa Indonesia jelas).
-2. WAJIB salin URL asli dari daftar (jangan pernah mengarang URL).
-3. Format setiap elemen "sources" sebagai: "Nama Sumber - URL".
-4. Keluarkan HANYA array JSON valid tanpa penjelasan atau markdown code fence.
+WAJIB salin URL asli dari daftar (jangan mengarang URL). Format elemen "sources": "Nama Sumber - URL".
+Keluarkan HANYA array JSON valid tanpa penjelasan atau markdown code fence.
 
 Daftar berita:
 ${digestLines}`;
 
-    const aiRes = await env.AI.run(AI_MODEL, {
-      messages: [
-        { role: "system", content: "Keluarkan hanya JSON array valid. Jangan tambahkan teks pembuka atau penutup." },
-        { role: "user", content: prompt }
-      ],
-      max_tokens: 1800,
-      temperature: 0.2
-    });
+    const aiOut = await callBestAI(
+      env,
+      "Keluarkan hanya JSON array valid tanpa teks pembuka atau penutup.",
+      prompt,
+      2000,
+      0.2
+    );
 
-    const rawText = String(aiRes?.response ?? "").trim();
-    const jsonMatch = rawText.match(/\[[\s\S]*\]/);
+    const jsonMatch = aiOut.text.match(/\[[\s\S]*\]/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -376,6 +487,7 @@ ${digestLines}`;
           };
         });
         usedAI = true;
+        aiProvider = aiOut.provider;
       }
     }
   } catch {
@@ -385,6 +497,7 @@ ${digestLines}`;
   return {
     ok: true,
     usedAI,
+    aiProvider,
     fetchedAt: new Date().toISOString(),
     feedStats,
     totalArticles: articles.length,
@@ -423,7 +536,78 @@ export default {
       }
     }
 
-    // 2. Chat agen AI
+    // 2. Pendalaman isi 3+ link berita asli -> tulis Laporan Intelijen lengkap (tanpa placeholder)
+    if (url.pathname === "/api/generate-lapintel" && request.method === "POST") {
+      try {
+        const body = await request.json() as any;
+        const title = String(body.title || "Isu Intelijen").trim();
+        const category = String(body.category || "Serangan Siber");
+        const scope = String(body.scope || "Dalam Negeri");
+        const scout = String(body.scout || "Wawa");
+        const analystName = String(body.analystName || "Ipul");
+        const sources: string[] = Array.isArray(body.sources) ? body.sources.map(String).filter(Boolean) : [];
+
+        // Ekstrak semua URL unik dari daftar sumber
+        const urls: string[] = [];
+        for (const src of sources) {
+          const match = src.match(/https?:\/\/[^\s)]+/);
+          if (match && !urls.includes(match[0])) {
+            urls.push(match[0]);
+          }
+        }
+
+        // Baca isi artikel asli secara paralel (maks. 5 URL agar cepat & lengkap)
+        const fetched = await Promise.all(urls.slice(0, 5).map(u => fetchArticleText(u)));
+        const readable = fetched.filter(f => f.ok);
+
+        const dossierParts: string[] = [
+          `JUDUL ISU: ${title}`,
+          `KATEGORI: ${category}`,
+          `CAKUPAN: ${scope}`,
+          `PETUGAS PATROLI: ${scout}`,
+          `ANALIS PENYUSUN: ${analystName}`,
+          `TANGGAL LAPORAN: ${new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}`,
+          ``,
+          `DAFTAR SUMBER VERIFIKASI:`,
+          ...sources.map((s, idx) => `${idx + 1}. ${s}`)
+        ];
+
+        if (readable.length > 0) {
+          dossierParts.push("", "=== ISI ARTIKEL ASLI YANG BERHASIL DIDALAMI ===");
+          readable.forEach((art, idx) => {
+            dossierParts.push(
+              `\n[ARTIKEL ${idx + 1}] ${art.title || "(tanpa judul)"}\nURL: ${art.url}\n${art.text}`
+            );
+          });
+        } else {
+          dossierParts.push(
+            "",
+            "CATATAN: Isi penuh halaman sumber tidak dapat diambil otomatis (misal paywall/blokir bot). Susun laporan berdasarkan judul, sumber, dan konteks yang terverifikasi di atas tanpa mengarang detail teknis."
+          );
+        }
+
+        const aiOut = await callBestAI(
+          env,
+          LAPINTEL_INSTRUCTION,
+          dossierParts.join("\n"),
+          3600,
+          0.25
+        );
+
+        return jsonResponse({
+          ok: true,
+          report: aiOut.text,
+          provider: aiOut.provider,
+          readCount: readable.length,
+          totalUrls: urls.length,
+          fetchedSources: fetched.map(f => ({ url: f.url, ok: f.ok, title: f.title }))
+        });
+      } catch (err: any) {
+        return jsonResponse({ ok: false, error: String(err?.message || err) }, 500);
+      }
+    }
+
+    // 3. Chat agen AI
     if (url.pathname === "/api/chat" && request.method === "POST") {
       try {
         const body = await request.json() as any;
@@ -435,29 +619,19 @@ export default {
           : "";
 
         const systemPrompt = `${ROLE_PROMPTS[agentId] || ROLE_PROMPTS.ainin}\nJawab singkat, jelas, dan profesional dalam bahasa Indonesia.${docContext}`;
+        const historyText = history.map((m: any) =>
+          `${m.role === "user" ? "Pengguna" : "Agen"}: ${String(m.text || m.content || "")}`
+        ).join("\n");
+        const userPrompt = historyText ? `Riwayat singkat:\n${historyText}\n\nPertanyaan terbaru: ${message}` : message;
 
-        const messages = [
-          { role: "system", content: systemPrompt },
-          ...history.map((m: any) => ({
-            role: m.role === "user" ? "user" : "assistant",
-            content: String(m.text || m.content || "")
-          })),
-          { role: "user", content: message }
-        ];
-
-        const aiRes = await env.AI.run(AI_MODEL, {
-          messages,
-          max_tokens: 900,
-          temperature: 0.4
-        });
-
-        return jsonResponse({ ok: true, reply: String(aiRes?.response || "Tidak ada respons AI.") });
+        const aiOut = await callBestAI(env, systemPrompt, userPrompt, 900, 0.4);
+        return jsonResponse({ ok: true, reply: aiOut.text || "Tidak ada respons AI.", provider: aiOut.provider });
       } catch (err: any) {
         return jsonResponse({ ok: false, error: String(err?.message || err) }, 500);
       }
     }
 
-    // 3. Edit / Format dokumen (termasuk Format LAPINTEL)
+    // 4. Edit / Format dokumen (termasuk Format LAPINTEL)
     if (url.pathname === "/api/edit-doc" && request.method === "POST") {
       try {
         const body = await request.json() as any;
@@ -465,24 +639,17 @@ export default {
         const instruction = String(body.instruction || "Rapikan teks ini.");
         const isLapintel = /lapintel/i.test(instruction);
 
-        const aiRes = await env.AI.run(AI_MODEL, {
-          messages: [
-            {
-              role: "system",
-              content: isLapintel
-                ? LAPINTEL_INSTRUCTION
-                : "Kamu adalah editor dokumen profesional bahasa Indonesia. Keluarkan hanya hasil teks akhir dokumen yang sudah diperbaiki tanpa komentar tambahan."
-            },
-            {
-              role: "user",
-              content: `Instruksi: ${instruction}\n\nIsi dokumen:\n${content.slice(0, 8000)}`
-            }
-          ],
-          max_tokens: 3400,
-          temperature: 0.3
-        });
+        const aiOut = await callBestAI(
+          env,
+          isLapintel
+            ? LAPINTEL_INSTRUCTION
+            : "Kamu adalah editor dokumen profesional bahasa Indonesia. Keluarkan hanya hasil teks akhir dokumen yang sudah diperbaiki tanpa komentar tambahan.",
+          `Instruksi: ${instruction}\n\nIsi dokumen:\n${content.slice(0, 10000)}`,
+          3600,
+          0.25
+        );
 
-        return jsonResponse({ ok: true, result: String(aiRes?.response || content) });
+        return jsonResponse({ ok: true, result: aiOut.text || content, provider: aiOut.provider });
       } catch (err: any) {
         return jsonResponse({ ok: false, error: String(err?.message || err) }, 500);
       }
@@ -492,7 +659,7 @@ export default {
     return (await routeAgentRequest(request, env)) || new Response("Not found", { status: 404 });
   },
 
-  // Opsional: Cron Trigger otomatis harian (tambahkan "triggers": { "crons": ["0 0 * * *"] } di wrangler.jsonc)
+  // Cron Trigger otomatis harian 07.00 WIB (0 0 * * * UTC)
   async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(runPatrol(env));
   }
