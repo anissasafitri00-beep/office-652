@@ -441,7 +441,7 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="hidden fixed bottom-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg"></div>
+  <div id="toast" class="hidden fixed top-4 left-4 z-[9999] max-w-sm px-4 py-2.5 rounded-xl bg-emerald-600 border border-emerald-400 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 transition-all"></div>
 
   <script>
     (function () {
@@ -1325,12 +1325,20 @@
       agents.forEach(buildAgent3D);
 
       // --- UI Helpers ---
-      function showToast(msg) {
+      function showToast(msg, type = 'success') {
         const el = document.getElementById('toast');
-        el.textContent = msg;
+        if (!el) return;
+        const isErr = type === 'error' || /gagal|error|belum|kurang|tidak bisa|memblokir/i.test(String(msg));
+        if (isErr) {
+          el.className = 'fixed top-4 left-4 z-[9999] max-w-sm px-4 py-2.5 rounded-xl bg-rose-600 border border-rose-400 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 transition-all';
+          el.textContent = '⚠ ' + msg;
+        } else {
+          el.className = 'fixed top-4 left-4 z-[9999] max-w-sm px-4 py-2.5 rounded-xl bg-emerald-600 border border-emerald-400 text-white text-xs font-semibold shadow-2xl flex items-center gap-2 transition-all';
+          el.textContent = '✓ ' + msg;
+        }
         el.classList.remove('hidden');
         clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => el.classList.add('hidden'), 2600);
+        toastTimeout = setTimeout(() => el.classList.add('hidden'), 3600);
       }
 
       function renderRoster() {
@@ -2234,7 +2242,7 @@
 
       // --- Export Genuine Word (.docx) PERSIS seperti contoh terbaru user (TANPA SUMMARY) ---
       async function downloadGenuineDocx(pData) {
-        if (!window.docx) return false;
+        if (!window.docx || !window.docx.Document || !window.docx.Packer) return false;
         const {
           Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
           Header, Footer, AlignmentType, BorderStyle, WidthType
@@ -2400,28 +2408,41 @@
 
       // --- Salin Laporan WhatsApp Siap Copy (DENGAN SUMMARY & *DUMP*) ---
       document.getElementById('btnCopyWaReport').addEventListener('click', async () => {
-        saveCurrentDocFromInputs();
-        const cur = docs.find(d => d.id === activeDocId);
-        if (!cur) return;
-        const pData = parseLapintel(cur.content, cur.title);
-        const waText = buildWhatsAppReport(pData);
-        let copied = false;
         try {
-          await navigator.clipboard.writeText(waText);
-          copied = true;
-        } catch (e) {
-          try {
-            const ta = document.createElement('textarea');
-            ta.value = waText;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            copied = document.execCommand('copy');
-            ta.remove();
-          } catch (e2) {}
+          saveCurrentDocFromInputs();
+          const cur = docs.find(d => d.id === activeDocId);
+          if (!cur) { showToast('Belum ada dokumen aktif untuk disalin.', 'error'); return; }
+          const pData = parseLapintel(cur.content, cur.title);
+          const waText = buildWhatsAppReport(pData);
+          let copied = false;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+              await navigator.clipboard.writeText(waText);
+              copied = true;
+            } catch (e) {}
+          }
+          if (!copied) {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = waText;
+              ta.setAttribute('readonly', '');
+              ta.style.position = 'fixed';
+              ta.style.left = '-9999px';
+              document.body.appendChild(ta);
+              ta.focus();
+              ta.select();
+              copied = document.execCommand('copy');
+              ta.remove();
+            } catch (e2) {}
+          }
+          if (copied) {
+            showToast('Berhasil! Laporan WhatsApp (dengan SUMMARY & *DUMP*) sudah disalin.', 'success');
+          } else {
+            showToast('Gagal menyalin otomatis—gunakan tombol Kirim ke WA.', 'error');
+          }
+        } catch (err) {
+          showToast('Gagal memproses laporan WA: ' + (err.message || err), 'error');
         }
-        showToast(copied ? 'Laporan WhatsApp (dengan SUMMARY & *DUMP*) disalin! Tinggal paste di WA.' : 'Gagal menyalin—gunakan tombol Kirim ke WA.');
       });
 
       // --- Infografis 1 Halaman 5 Kolom Modal & Direct PDF ---
@@ -2437,19 +2458,24 @@
       }
 
       document.getElementById('btnOpenInfografis').addEventListener('click', () => {
-        saveCurrentDocFromInputs();
-        const cur = docs.find(d => d.id === activeDocId);
-        if (!cur) return;
-        const pData = parseLapintel(cur.content, cur.title);
-        document.getElementById('infoTitle').textContent = pData.perihal.toUpperCase();
-        document.getElementById('infoSubtitle').textContent = pData.summary;
-        document.getElementById('infoDateBadge').textContent = pData.tanggal;
-        renderInfoCards('infoIndikasi', pData.indikasiPts, 'bg-[#1d4ed8]');
-        renderInfoCards('infoAnalisa', pData.analisaPts, 'bg-[#15803d]');
-        renderInfoCards('infoDampak', pData.dampakPts, 'bg-[#c2410c]');
-        renderInfoCards('infoUpaya', pData.upayaPts, 'bg-[#0f766e]');
-        renderInfoCards('infoSaran', pData.saranPts, 'bg-[#6d28d9]');
-        infoModal.classList.remove('hidden');
+        try {
+          saveCurrentDocFromInputs();
+          const cur = docs.find(d => d.id === activeDocId);
+          if (!cur) { showToast('Belum ada dokumen aktif untuk dibuat infografis.', 'error'); return; }
+          const pData = parseLapintel(cur.content, cur.title);
+          document.getElementById('infoTitle').textContent = pData.perihal.toUpperCase();
+          document.getElementById('infoSubtitle').textContent = pData.summary;
+          document.getElementById('infoDateBadge').textContent = pData.tanggal;
+          renderInfoCards('infoIndikasi', pData.indikasiPts, 'bg-[#1d4ed8]');
+          renderInfoCards('infoAnalisa', pData.analisaPts, 'bg-[#15803d]');
+          renderInfoCards('infoDampak', pData.dampakPts, 'bg-[#c2410c]');
+          renderInfoCards('infoUpaya', pData.upayaPts, 'bg-[#0f766e]');
+          renderInfoCards('infoSaran', pData.saranPts, 'bg-[#6d28d9]');
+          infoModal.classList.remove('hidden');
+          showToast('Infografis berhasil dibuat! Klik Unduh PDF (.pdf) untuk menyimpan.', 'success');
+        } catch (err) {
+          showToast('Gagal membuka infografis: ' + (err.message || err), 'error');
+        }
       });
       document.getElementById('btnCloseInfografis').addEventListener('click', () => infoModal.classList.add('hidden'));
       document.getElementById('btnPrintInfografis').addEventListener('click', () => window.print());
