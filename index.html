@@ -1020,7 +1020,7 @@
           chip.type = 'button';
           chip.className = 'px-2.5 py-1 rounded-full border border-slate-200 bg-slate-50 hover:bg-orange-50 hover:border-orange-200 hover:text-orange-700 text-[11px] text-slate-600 shrink-0 transition-colors';
           chip.textContent = q;
-          chip.addEventListener('click', () => assignTask(a.id, q, 'Normal', false));
+          chip.addEventListener('click', () => sendChatToAgentAI(a.id, q));
           qBox.appendChild(chip);
         }
       }
@@ -1180,13 +1180,67 @@
         });
       });
 
+      async function sendChatToAgentAI(agentId, text) {
+        const agent = agents.find(a => a.id === agentId);
+        if (!agent) return;
+
+        const taskObj = { id: taskSeq++, agentId, agentName: agent.name, title: text, priority: 'Normal', status: 'Dikerjakan', createdAt: getTime() };
+        tasks.unshift(taskObj);
+        agent.status = 'working';
+        agent.progress = 15;
+        agent.currentTask = taskObj;
+
+        agent.messages.push({ from: 'user', text, time: getTime() });
+        const thinkingMsg = { from: 'agent', text: 'Sedang berpikir...', time: getTime(), thinking: true };
+        agent.messages.push(thinkingMsg);
+        renderRoster();
+        renderTasks();
+        if (agentId === selectedAgentId) { renderSelectedHeader(); renderChat(); }
+
+        try {
+          const curDoc = (typeof docs !== 'undefined' && docs.find(d => d.id === activeDocId)) || null;
+          const history = agent.messages
+            .filter(m => !m.thinking)
+            .slice(-8)
+            .map(m => ({ role: m.from === 'user' ? 'user' : 'assistant', content: m.text }));
+
+          const res = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              agentId: agent.id,
+              agentName: agent.name,
+              agentRole: agent.role,
+              message: text,
+              history,
+              docTitle: curDoc ? curDoc.title : '',
+              docContent: curDoc ? curDoc.content.slice(0, 4000) : ''
+            })
+          });
+
+          if (!res.ok) throw new Error('API belum aktif');
+          const data = await res.json();
+          thinkingMsg.text = data.reply || 'Maaf, belum ada respons dari AI.';
+          thinkingMsg.thinking = false;
+        } catch (err) {
+          // Fallback ramah jika dijalankan di luar Cloudflare Workers (mode preview lokal)
+          const fallback = agent.replies[Math.floor(Math.random() * agent.replies.length)];
+          thinkingMsg.text = fallback + ' (Mode preview: hubungkan src/server.ts di Cloudflare agar dijawab AI asli.)';
+          thinkingMsg.thinking = false;
+        }
+
+        agent.progress = 100;
+        renderTasks();
+        if (agentId === selectedAgentId) { renderSelectedHeader(); renderChat(); }
+      }
+
       document.getElementById('chatForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const input = document.getElementById('chatInput');
         const text = input.value.trim();
         if (!text) return;
         input.value = '';
-        assignTask(selectedAgentId, text, 'Normal', false);
+        sendChatToAgentAI(selectedAgentId, text);
       });
 
       const modal = document.getElementById('taskModal');
@@ -1520,7 +1574,7 @@
         showToast('Dokumen baru dibuat');
       });
 
-      function applyAgentDocEdit(mode, customText = '') {
+      async function applyAgentDocEdit(mode, customText = '') {
         saveCurrentDocFromInputs();
         const cur = docs.find(d => d.id === activeDocId);
         const ag = agents.find(a => a.id === selectedAgentId) || agents[0];
@@ -1532,26 +1586,53 @@
           return;
         }
 
-        let updated = text;
-        if (mode === 'rapikan') {
-          updated = text.split(/\n+/).map(l => l.trim()).filter(Boolean).join('\n\n');
-        } else if (mode === 'ringkas') {
-          const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
-          const pick = lines.slice(0, Math.min(4, lines.length)).map(l => `• ${l.replace(/^[-•*]\s*/, '')}`);
-          updated = `Ringkasan (${ag.name}):\n` + pick.join('\n');
-        } else if (mode === 'formal') {
-          updated = `Yth. Bapak/Ibu,\n\nBerikut saya sampaikan isi dokumen yang telah dirapikan:\n\n${text}\n\nHormat kami,\n${ag.name} — Kantor AI`;
-        } else if (mode === 'santai') {
-          updated = `Halo! Ini versi ringkas & santainya ya:\n\n${text}\n\n— Dirapikan oleh ${ag.name}`;
-        } else if (customText) {
-          updated = `${text}\n\n---\n[Catatan Edit oleh ${ag.name} — "${customText}"]\nSudah ditinjau dan siap dilanjutkan ke versi final.`;
-        }
-
-        cur.content = updated;
-        cur.updatedBy = ag.name;
-        renderDocs();
+        showToast(`${ag.name} sedang memproses dokumen dengan AI...`);
         assignTask(ag.id, `Edit dokumen "${cur.title}" (${mode === 'custom' ? customText : mode})`, 'Normal', true);
-        showToast(`${ag.name} sedang memproses edit dokumen...`);
+
+        try {
+          const res = await fetch('/api/edit-doc', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              agentId: ag.id,
+              agentName: ag.name,
+              agentRole: ag.role,
+              mode,
+              instruction: customText,
+              title: cur.title,
+              content: text.slice(0, 12000)
+            })
+          });
+          if (!res.ok) throw new Error('API belum aktif');
+          const data = await res.json();
+          if (data.content) {
+            cur.content = data.content;
+            cur.updatedBy = ag.name;
+            renderDocs();
+            showToast(`${ag.name} selesai mengedit "${cur.title}"`);
+            return;
+          }
+          throw new Error('Empty response');
+        } catch (err) {
+          let updated = text;
+          if (mode === 'rapikan') {
+            updated = text.split(/\n+/).map(l => l.trim()).filter(Boolean).join('\n\n');
+          } else if (mode === 'ringkas') {
+            const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+            const pick = lines.slice(0, Math.min(4, lines.length)).map(l => `• ${l.replace(/^[-•*]\s*/, '')}`);
+            updated = `Ringkasan (${ag.name}):\n` + pick.join('\n');
+          } else if (mode === 'formal') {
+            updated = `Yth. Bapak/Ibu,\n\nBerikut saya sampaikan isi dokumen yang telah dirapikan:\n\n${text}\n\nHormat kami,\n${ag.name} — Kantor AI`;
+          } else if (mode === 'santai') {
+            updated = `Halo! Ini versi ringkas & santainya ya:\n\n${text}\n\n— Dirapikan oleh ${ag.name}`;
+          } else if (customText) {
+            updated = `${text}\n\n---\n[Catatan Edit oleh ${ag.name} — "${customText}"]\nSudah ditinjau dan siap dilanjutkan ke versi final.`;
+          }
+          cur.content = updated;
+          cur.updatedBy = ag.name;
+          renderDocs();
+          showToast(`${ag.name} selesai (mode lokal—hubungkan src/server.ts untuk AI asli)`);
+        }
       }
 
       document.querySelectorAll('.doc-action-btn').forEach(btn => {
