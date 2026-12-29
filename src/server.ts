@@ -1,3 +1,4 @@
+import { DurableObject } from "cloudflare:workers";
 import { routeAgentRequest } from "agents";
 
 // Tipe binding sesuai wrangler.jsonc
@@ -280,16 +281,22 @@ function buildFallbackIssues(articles: RawArticle[]) {
 async function runPatrol(env: Env) {
   const settled = await Promise.allSettled(
     RSS_FEEDS.map(async (feed) => {
-      const res = await fetch(feed.url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; KantorAI-Patrol/1.0)",
-          "Accept": "application/rss+xml, application/xml, text/xml, */*"
-        },
-        signal: AbortSignal.timeout(7000)
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} dari ${feed.name}`);
-      const xml = await res.text();
-      return parseRssItems(xml, feed, 4);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      try {
+        const res = await fetch(feed.url, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; KantorAI-Patrol/1.0)",
+            "Accept": "application/rss+xml, application/xml, text/xml, */*"
+          },
+          signal: controller.signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} dari ${feed.name}`);
+        const xml = await res.text();
+        return parseRssItems(xml, feed, 4);
+      } finally {
+        clearTimeout(timer);
+      }
     })
   );
 
