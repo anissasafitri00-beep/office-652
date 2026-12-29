@@ -50,6 +50,37 @@
     .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
     .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
     .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .info-bg {
+      background:
+        linear-gradient(135deg, rgba(30,41,59,0.92), rgba(45,62,84,0.88)),
+        repeating-linear-gradient(0deg, rgba(148,163,184,0.08) 0px, rgba(148,163,184,0.08) 1px, transparent 1px, transparent 28px),
+        repeating-linear-gradient(90deg, rgba(148,163,184,0.08) 0px, rgba(148,163,184,0.08) 1px, transparent 1px, transparent 28px);
+    }
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+    @media print {
+      body > *:not(#infografisModal) { display: none !important; }
+      #infografisModal {
+        position: fixed !important;
+        inset: 0 !important;
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #1e293b !important;
+        overflow: hidden !important;
+      }
+      #infografisToolbar { display: none !important; }
+      #infografisSheet {
+        width: 100vw !important;
+        height: 100vh !important;
+        max-width: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+    }
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col select-none">
@@ -89,6 +120,9 @@
     </div>
 
     <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnBriefing" type="button" title="Minta seluruh agen kumpulkan laporan ke Ainin" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 text-white hover:bg-orange-600 transition-colors shadow-sm">
+        Briefing
+      </button>
       <button id="btnAutoSim" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100">
         Auto: ON
       </button>
@@ -109,12 +143,13 @@
       <div id="viewport3d"></div>
       <div id="labelLayer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
 
-      <!-- Room Chips -->
-      <div class="absolute top-3 left-3 flex flex-wrap gap-1.5 pointer-events-none max-w-[75%] z-20">
-        <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200/80 shadow-sm backdrop-blur-sm">Lobby &amp; Komando</span>
-        <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200/80 shadow-sm backdrop-blur-sm">Ruang Riset</span>
-        <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200/80 shadow-sm backdrop-blur-sm">Operasi &amp; Coding</span>
-        <span class="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/90 text-slate-700 border border-slate-200/80 shadow-sm backdrop-blur-sm">Arsip &amp; Server</span>
+      <!-- Room Quick-Jump Buttons -->
+      <div id="roomJumpBar" class="absolute top-3 left-3 flex flex-wrap gap-1.5 max-w-[82%] z-20">
+        <button data-room="all" type="button" class="room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-900 text-white border border-slate-900 shadow-sm transition-colors">Semua</button>
+        <button data-room="lobby" type="button" class="room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/95 hover:bg-orange-50 text-slate-700 border border-slate-200 shadow-sm backdrop-blur-sm transition-colors">Lobby &amp; Komando</button>
+        <button data-room="riset" type="button" class="room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/95 hover:bg-sky-50 text-slate-700 border border-slate-200 shadow-sm backdrop-blur-sm transition-colors">Ruang Riset</button>
+        <button data-room="ops" type="button" class="room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/95 hover:bg-indigo-50 text-slate-700 border border-slate-200 shadow-sm backdrop-blur-sm transition-colors">Operasi &amp; Coding</button>
+        <button data-room="server" type="button" class="room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/95 hover:bg-teal-50 text-slate-700 border border-slate-200 shadow-sm backdrop-blur-sm transition-colors">Arsip &amp; Server</button>
       </div>
 
       <!-- Camera Controls -->
@@ -123,6 +158,8 @@
         <button id="btnCamIso" type="button" title="Sudut isometrik" class="px-2.5 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-medium text-xs">Isometrik</button>
         <button id="btnCamTop" type="button" title="Sudut atas" class="px-2.5 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-medium text-xs">Atas</button>
         <button id="btnZoomIn" type="button" title="Perbesar" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-bold text-base flex items-center justify-center">+</button>
+        <div class="w-px h-5 bg-slate-200 mx-0.5"></div>
+        <button id="btnDayNight" type="button" title="Ganti mode Siang / Malam" class="px-2.5 h-8 rounded-lg hover:bg-slate-100 text-slate-700 font-medium text-xs">Malam</button>
       </div>
 
       <!-- Hint Pill -->
@@ -193,10 +230,11 @@
 
           <!-- Agent Edit Shortcuts -->
           <div class="flex flex-wrap gap-1 shrink-0">
+            <button data-doc-action="lapintel" type="button" class="doc-action-btn px-2.5 py-1 rounded-md border border-slate-900 bg-slate-900 hover:bg-slate-800 text-[10px] font-semibold text-white">Format LAPINTEL</button>
             <button data-doc-action="rapikan" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Rapikan</button>
             <button data-doc-action="ringkas" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Ringkas</button>
-            <button data-doc-action="formal" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Ubah Formal</button>
-            <button data-doc-action="santai" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Ubah Santai</button>
+            <button data-doc-action="formal" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Formal</button>
+            <button data-doc-action="santai" type="button" class="doc-action-btn px-2 py-1 rounded-md border border-slate-200 bg-white hover:bg-orange-50 hover:border-orange-200 text-[10px] font-medium text-slate-700">Santai</button>
           </div>
 
           <form id="docEditForm" class="flex gap-1.5 shrink-0">
@@ -204,12 +242,18 @@
             <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-semibold shrink-0">Edit</button>
           </form>
 
-          <!-- Actions: Download & WhatsApp -->
-          <div class="flex gap-1.5 pt-1 shrink-0">
-            <button id="btnDownloadDoc" type="button" class="flex-1 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+          <!-- Actions: Export Word, Infografis PDF, TXT & WhatsApp -->
+          <div class="grid grid-cols-2 gap-1.5 pt-1 shrink-0">
+            <button id="btnDownloadWord" type="button" class="py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-semibold">
+              Unduh Word (.doc)
+            </button>
+            <button id="btnOpenInfografis" type="button" class="py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-semibold">
+              Infografis (PDF)
+            </button>
+            <button id="btnDownloadDoc" type="button" class="py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold">
               Unduh (.txt)
             </button>
-            <button id="btnSendDocWa" type="button" class="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+            <button id="btnSendDocWa" type="button" class="py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">
               Kirim ke WA
             </button>
           </div>
@@ -260,6 +304,76 @@
           <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Kirim ke Meja Agen</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Infografis 1 Halaman (Landscape Printable PDF) -->
+  <div id="infografisModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 flex flex-col items-center justify-start">
+    <div id="infografisToolbar" class="w-full max-w-[1160px] mb-3 flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl px-4 py-2.5 shadow-lg">
+      <div class="min-w-0">
+        <div class="text-xs font-bold text-slate-800">Preview Infografis 1 Halaman (Landscape)</div>
+        <div class="text-[11px] text-slate-500">Klik langsung kotak mana pun untuk mengedit teks sebelum cetak/simpan PDF</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnPrintInfografis" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold">
+          Print / Simpan PDF
+        </button>
+        <button id="btnCloseInfografis" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+          Tutup
+        </button>
+      </div>
+    </div>
+
+    <!-- Printable 16:9 / A4 Landscape Sheet matching user PDF style -->
+    <div id="infografisSheet" class="info-bg w-full max-w-[1160px] aspect-[297/210] rounded-lg shadow-2xl p-4 sm:p-5 flex flex-col gap-2.5 text-white border border-slate-700 overflow-hidden select-text">
+      <!-- Top White Header -->
+      <div class="bg-white text-slate-900 rounded px-4 py-2 text-center shadow">
+        <h2 id="infoTitle" contenteditable="true" class="text-sm sm:text-lg font-extrabold tracking-wide uppercase outline-none">JUDUL LAPORAN INTELIJEN</h2>
+      </div>
+
+      <!-- Row 1: 3 Highlight Boxes -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
+          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">ISU SIBER</div>
+          <div id="infoIsu" contenteditable="true" class="p-2 text-center font-bold text-xs sm:text-sm flex-1 flex items-center justify-center outline-none">Ancaman Siber</div>
+        </div>
+        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
+          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">POTENSI ANCAMAN</div>
+          <div id="infoPotensi" contenteditable="true" class="p-2 text-center font-bold text-xs sm:text-sm flex-1 flex items-center justify-center outline-none">Kebocoran Data</div>
+        </div>
+        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
+          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">ASAL ANCAMAN</div>
+          <div id="infoAsal" contenteditable="true" class="p-2 text-center font-bold text-xs sm:text-sm flex-1 flex items-center justify-center outline-none">Kerentanan Sistem</div>
+        </div>
+      </div>
+
+      <!-- Row 2: INDIKASI & ANALISA -->
+      <div class="grid grid-cols-2 gap-2.5 flex-1 min-h-0">
+        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
+          <div class="bg-white text-slate-900 font-extrabold text-xs sm:text-sm px-3 py-0.5 uppercase tracking-wide w-fit">INDIKASI</div>
+          <div id="infoIndikasi" contenteditable="true" class="p-2.5 text-[10px] sm:text-[11px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
+        </div>
+        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
+          <div class="bg-white text-slate-900 font-extrabold text-xs sm:text-sm px-3 py-0.5 uppercase tracking-wide w-fit">ANALISA</div>
+          <div id="infoAnalisa" contenteditable="true" class="p-2.5 text-[10px] sm:text-[11px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
+        </div>
+      </div>
+
+      <!-- Row 3: DAMPAK, UPAYA, SARAN TINDAK -->
+      <div class="grid grid-cols-3 gap-2.5 h-[30%] min-h-[110px]">
+        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
+          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">DAMPAK</div>
+          <div id="infoDampak" contenteditable="true" class="p-2 text-[9.5px] sm:text-[10.5px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
+        </div>
+        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
+          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">UPAYA</div>
+          <div id="infoUpaya" contenteditable="true" class="p-2 text-[9.5px] sm:text-[10.5px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
+        </div>
+        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
+          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">SARAN TINDAK</div>
+          <div id="infoSaran" contenteditable="true" class="p-2 text-[9.5px] sm:text-[10.5px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -486,6 +600,7 @@
 
       // Orbit / smooth camera state
       const camTarget = new THREE.Vector3(0, 0.6, 0.1);
+      const camGoal = new THREE.Vector3(0, 0.6, 0.1);
       const camState = {
         theta: Math.PI * 0.24,
         phi: Math.PI * 0.30,
@@ -501,6 +616,7 @@
 
       function updateCameraTransform(instant = false) {
         const lerp = instant ? 1 : 0.1;
+        camTarget.lerp(camGoal, lerp);
         camState.theta += (camState.targetTheta - camState.theta) * lerp;
         camState.phi += (camState.targetPhi - camState.phi) * lerp;
         camState.radius += (camState.targetRadius - camState.radius) * lerp;
@@ -916,12 +1032,13 @@
 
         // Crisp HTML floating label
         const lbl = document.createElement('div');
-        lbl.className = 'agent-label';
+        lbl.className = 'agent-label group';
         lbl.innerHTML = `
           <div class="lbl-pill px-2.5 py-1 rounded-lg bg-white/95 border border-slate-300 shadow-md flex items-center gap-1.5 text-[11px] font-semibold text-slate-800">
             <span class="lbl-dot w-2 h-2 rounded-full bg-emerald-500"></span>
             <span class="lbl-text">${a.name}</span>
           </div>
+          <div class="hidden group-hover:block text-[9px] text-center px-1.5 py-0.5 rounded bg-slate-900/90 text-white mt-0.5 shadow">${a.role}</div>
           <div class="lbl-bar hidden mt-0.5 h-1 w-full bg-slate-200 rounded-full overflow-hidden shadow-sm">
             <div class="lbl-fill h-full bg-amber-500 transition-all duration-100" style="width:0%"></div>
           </div>
@@ -1058,6 +1175,11 @@
         for (const a of agents) {
           agentObjects[a.id].ring.visible = (a.id === id);
         }
+        const chosen = agents.find(a => a.id === id);
+        if (chosen) {
+          camGoal.set(chosen.x * 0.65, 0.7, chosen.z * 0.65);
+          camState.targetRadius = Math.min(camState.targetRadius, 16.5);
+        }
         renderRoster();
         renderSelectedHeader();
         renderChat();
@@ -1142,11 +1264,13 @@
         camState.targetRadius = Math.min(26, camState.targetRadius + 2.2);
       });
       document.getElementById('btnCamIso').addEventListener('click', () => {
+        camGoal.set(0, 0.6, 0.1);
         camState.targetTheta = Math.PI * 0.24;
         camState.targetPhi = Math.PI * 0.30;
         camState.targetRadius = 22.8;
       });
       document.getElementById('btnCamTop').addEventListener('click', () => {
+        camGoal.set(0, 0.6, 0.1);
         camState.targetTheta = 0.02;
         camState.targetPhi = 0.38;
         camState.targetRadius = 23.5;
@@ -1615,7 +1739,14 @@
           throw new Error('Empty response');
         } catch (err) {
           let updated = text;
-          if (mode === 'rapikan') {
+          if (mode === 'lapintel') {
+            const d = new Date();
+            const roman = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][d.getMonth()];
+            const cleanTitle = cur.title.replace(/\.(txt|md|doc|docx)$/i, '');
+            const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
+            const bullets = lines.slice(0, 4).map((l, i) => `${'ABCD'[i]}. ${l.replace(/^([A-D]\.|[-•*])\s*/i, '')}`).join('\n');
+            updated = `RAHASIA\nBADAN INTELIJEN NEGARA\nDEPUTI-VI\n\nLAPORAN INTELIJEN\nNomor : LAPINT-   /DE-VI/${roman}/${d.getFullYear()}\n\nKepada   : Yth. Deputi-VI BIN\nDari     : Direktur-65\nTembusan : Yth. Direktur-61\nHal      : ${cleanTitle}\nNilai    : C-3\n\nI. INDIKASI\nPada ${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, di Jakarta diperoleh informasi terkait ${cleanTitle}. Sehubungan dengan hal tersebut dapat dilaporkan sebagai berikut:\n${bullets || 'A. [Isi fakta/indikasi utama]'}\n\nII. ANALISA\nA. [Analisa pola kerentanan dan kaitannya dengan konteks nasional]\nB. [Peringatan dini & potensi eskalasi]\n\nIII. DAMPAK\nA. [Dampak langsung terhadap layanan/publik]\nB. [Dampak lanjutan terhadap keamanan data/kepercayaan]\n\nIV. UPAYA\nA. Deputi-VI BIN melakukan pemantauan terhadap perkembangan situasi.\nB. Koordinasi teknis dan strategis lintas fungsi.\n\nV. SARAN TINDAK\nA. [Rekomendasi langkah konkret lintas instansi]\nB. [Rekomendasi penguatan SOP dan pengamanan]\n\nDemikian mohon menjadi periksa dan petunjuk lebih lanjut.\n\nAutentikasi :\n\nRAHASIA`;
+          } else if (mode === 'rapikan') {
             updated = text.split(/\n+/).map(l => l.trim()).filter(Boolean).join('\n\n');
           } else if (mode === 'ringkas') {
             const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
@@ -1648,6 +1779,137 @@
         applyAgentDocEdit('custom', instr);
       });
 
+
+      // --- Parser LAPINTEL Sections for Word (.doc) & Infografis ---
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function parseLapintel(text, fallbackTitle) {
+        const clean = String(text || '');
+        const getField = (label) => {
+          const m = clean.match(new RegExp(label + '\\s*:\\s*(.+)', 'i'));
+          return m ? m[1].trim() : '';
+        };
+        const getSection = (header, nextHeaders) => {
+          const nextPattern = nextHeaders.length ? `(?=${nextHeaders.join('|')}|Demikian mohon|Autentikasi|RAHASIA\\s*$)` : '(?=Demikian mohon|Autentikasi|$)';
+          const re = new RegExp(`(?:^|\\n)\\s*${header}\\s*\\n([\\s\\S]*?)${nextPattern}`, 'i');
+          const m = clean.match(re);
+          return m ? m[1].trim() : '';
+        };
+
+        return {
+          nomor: getField('Nomor') || 'LAPINT-   /DE-VI/XII/2026',
+          kepada: getField('Kepada') || 'Yth. Deputi-VI BIN',
+          dari: getField('Dari') || 'Direktur-65',
+          tembusan: getField('Tembusan') || 'Yth. Direktur-61',
+          hal: getField('Hal') || String(fallbackTitle || 'Laporan Intelijen').replace(/\.(txt|md|doc|docx)$/i, ''),
+          nilai: getField('Nilai') || 'C-3',
+          isu: getField('1\\.\\s*ISU SIBER|ISU SIBER') || 'Ancaman Siber',
+          potensi: getField('2\\.\\s*POTENSI ANCAMAN|POTENSI ANCAMAN') || 'Kebocoran Data',
+          asal: getField('3\\.\\s*ASAL ANCAMAN|ASAL ANCAMAN') || 'Kerentanan Sistem',
+          indikasi: getSection('I\\.\\s*INDIKASI|INDIKASI:', ['II\\.\\s*ANALISA', 'ANALISA:']) || clean.slice(0, 700),
+          analisa: getSection('II\\.\\s*ANALISA|ANALISA:', ['III\\.\\s*DAMPAK', 'DAMPAK:']) || 'A. Perlu analisa lanjutan berdasarkan perkembangan fakta.',
+          dampak: getSection('III\\.\\s*DAMPAK|DAMPAK:', ['IV\\.\\s*UPAYA', 'UPAYA:']) || 'A. Potensi gangguan operasional atau layanan.',
+          upaya: getSection('IV\\.\\s*UPAYA|UPAYA:', ['V\\.\\s*SARAN TINDAK', 'SARAN TINDAK:']) || 'A. Pemantauan berkelanjutan oleh Deputi-VI BIN.',
+          saran: getSection('V\\.\\s*SARAN TINDAK|SARAN TINDAK:', []) || 'A. Penguatan koordinasi dan SOP respons.'
+        };
+      }
+
+      function formatSectionHtml(raw) {
+        return escapeHtml(raw).replace(/\n/g, '<br/>');
+      }
+
+      // --- Export Genuine Word-Compatible (.doc) matching user DOCX ---
+      document.getElementById('btnDownloadWord').addEventListener('click', () => {
+        saveCurrentDocFromInputs();
+        const cur = docs.find(d => d.id === activeDocId);
+        if (!cur) return;
+        const pData = parseLapintel(cur.content, cur.title);
+        const docHtml = `
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(pData.hal)}</title>
+<style>
+  @page { size: A4; margin: 2cm 2.2cm; }
+  body { font-family: Arial, sans-serif; font-size: 11pt; line-height: 1.45; color: #000; }
+  .cls { text-align: center; letter-spacing: 1px; margin: 4px 0 12px 0; }
+  .kop { width: 240px; text-align: center; font-weight: bold; border-bottom: 1.5px solid #000; padding-bottom: 4px; margin-bottom: 18px; }
+  .title { text-align: center; font-weight: bold; text-decoration: underline; margin-top: 12px; }
+  .nomor { text-align: center; margin-bottom: 18px; }
+  table.meta { margin: 0 auto 14px auto; border-collapse: collapse; width: 78%; }
+  table.meta td { padding: 2px 6px; vertical-align: top; }
+  hr.rule { border: none; border-top: 1.5px solid #000; margin: 12px 0 16px 0; }
+  h3 { font-size: 11pt; font-weight: bold; margin: 14px 0 6px 0; }
+  .sec { margin-left: 24px; text-align: justify; }
+  .closing { margin: 20px 0 18px 24px; }
+  .auth { text-align: right; margin-top: 14px; padding-right: 40px; }
+</style>
+</head>
+<body>
+  <div class="cls">RAHASIA</div>
+  <div class="kop">BADAN INTELIJEN NEGARA<br/>DEPUTI-VI</div>
+  <div class="title">LAPORAN INTELIJEN</div>
+  <div class="nomor">Nomor : ${escapeHtml(pData.nomor)}</div>
+  <table class="meta">
+    <tr><td width="110">Kepada</td><td width="12">:</td><td>${escapeHtml(pData.kepada)}</td></tr>
+    <tr><td>Dari</td><td>:</td><td>${escapeHtml(pData.dari)}</td></tr>
+    <tr><td>Tembusan</td><td>:</td><td>${escapeHtml(pData.tembusan)}</td></tr>
+    <tr><td>Hal</td><td>:</td><td>${escapeHtml(pData.hal)}</td></tr>
+    <tr><td>Nilai</td><td>:</td><td>${escapeHtml(pData.nilai)}</td></tr>
+  </table>
+  <hr class="rule" />
+  <h3>I. &nbsp;&nbsp; INDIKASI</h3>
+  <div class="sec">${formatSectionHtml(pData.indikasi)}</div>
+  <h3>II. &nbsp; ANALISA</h3>
+  <div class="sec">${formatSectionHtml(pData.analisa)}</div>
+  <h3>III. DAMPAK</h3>
+  <div class="sec">${formatSectionHtml(pData.dampak)}</div>
+  <h3>IV. &nbsp;UPAYA</h3>
+  <div class="sec">${formatSectionHtml(pData.upaya)}</div>
+  <h3>V. &nbsp; SARAN TINDAK</h3>
+  <div class="sec">${formatSectionHtml(pData.saran)}</div>
+  <div class="closing">Demikian mohon menjadi periksa dan petunjuk lebih lanjut.</div>
+  <hr class="rule" />
+  <div class="auth">Autentikasi :</div>
+  <div class="cls" style="margin-top: 40px;">RAHASIA</div>
+</body>
+</html>`;
+        const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeName = pData.hal.replace(/[^a-zA-Z0-9\-_ ]/g, '').trim() || 'LAPINTEL';
+        a.href = url;
+        a.download = `D VI - LAPINTEL ${safeName}.doc`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Mengunduh ${a.download}`);
+      });
+
+      // --- Infografis 1 Halaman Modal & Print PDF ---
+      const infoModal = document.getElementById('infografisModal');
+      document.getElementById('btnOpenInfografis').addEventListener('click', () => {
+        saveCurrentDocFromInputs();
+        const cur = docs.find(d => d.id === activeDocId);
+        if (!cur) return;
+        const pData = parseLapintel(cur.content, cur.title);
+        document.getElementById('infoTitle').textContent = pData.hal.toUpperCase();
+        document.getElementById('infoIsu').textContent = pData.isu;
+        document.getElementById('infoPotensi').textContent = pData.potensi;
+        document.getElementById('infoAsal').textContent = pData.asal;
+        document.getElementById('infoIndikasi').textContent = pData.indikasi;
+        document.getElementById('infoAnalisa').textContent = pData.analisa;
+        document.getElementById('infoDampak').textContent = pData.dampak;
+        document.getElementById('infoUpaya').textContent = pData.upaya;
+        document.getElementById('infoSaran').textContent = pData.saran;
+        infoModal.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseInfografis').addEventListener('click', () => infoModal.classList.add('hidden'));
+      document.getElementById('btnPrintInfografis').addEventListener('click', () => window.print());
+
       document.getElementById('btnDownloadDoc').addEventListener('click', () => {
         saveCurrentDocFromInputs();
         const cur = docs.find(d => d.id === activeDocId);
@@ -1669,6 +1931,97 @@
         const cur = docs.find(d => d.id === activeDocId);
         if (!cur) return;
         sendTextToWhatsApp(`*${cur.title}*\n\n${cur.content}`);
+      });
+
+
+      // --- Hover Cursor on 3D Agents ---
+      viewport.addEventListener('pointermove', (e) => {
+        if (camState.dragging) { viewport.style.cursor = 'grabbing'; return; }
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(clickableMeshes);
+        viewport.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+      });
+
+      // --- Room Quick-Jump Buttons ---
+      const roomPresets = {
+        all:    { x: 0,    y: 0.6, z: 0.1,  r: 22.8, theta: Math.PI * 0.24, phi: Math.PI * 0.30 },
+        lobby:  { x: -3.2, y: 0.7, z: -2.4, r: 12.8, theta: Math.PI * 0.20, phi: Math.PI * 0.32 },
+        riset:  { x: 3.1,  y: 0.7, z: -2.4, r: 13.0, theta: Math.PI * 0.26, phi: Math.PI * 0.31 },
+        ops:    { x: -2.7, y: 0.7, z: 2.3,  r: 13.2, theta: Math.PI * 0.22, phi: Math.PI * 0.31 },
+        server: { x: 2.9,  y: 0.7, z: 2.3,  r: 13.0, theta: Math.PI * 0.28, phi: Math.PI * 0.31 }
+      };
+
+      document.querySelectorAll('.room-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.room;
+          const p = roomPresets[key];
+          if (!p) return;
+          camGoal.set(p.x, p.y, p.z);
+          camState.targetRadius = p.r;
+          camState.targetTheta = p.theta;
+          camState.targetPhi = p.phi;
+          document.querySelectorAll('.room-btn').forEach(b => {
+            b.className = b === btn
+              ? 'room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-900 text-white border border-slate-900 shadow-sm transition-colors'
+              : 'room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/95 hover:bg-slate-100 text-slate-700 border border-slate-200 shadow-sm backdrop-blur-sm transition-colors';
+          });
+        });
+      });
+
+      // --- Day / Night Mode Toggle ---
+      let isNight = false;
+      document.getElementById('btnDayNight').addEventListener('click', (e) => {
+        isNight = !isNight;
+        e.currentTarget.textContent = isNight ? 'Siang' : 'Malam';
+        if (isNight) {
+          scene.background.setHex(0x0f172a);
+          scene.fog.color.setHex(0x0f172a);
+          hemi.color.setHex(0x475569);
+          hemi.groundColor.setHex(0x1e293b);
+          hemi.intensity = 0.55;
+          sun.color.setHex(0x93c5fd);
+          sun.intensity = 0.38;
+          fillLight.intensity = 0.25;
+          Object.values(deskScreenMeshes).forEach(arr => arr.forEach(m => m.emissiveIntensity = 0.85));
+          showToast('Mode malam aktif — layar & LED server menyala');
+        } else {
+          scene.background.setHex(0xdce6ee);
+          scene.fog.color.setHex(0xdce6ee);
+          hemi.color.setHex(0xf8fbff);
+          hemi.groundColor.setHex(0xd8c3b3);
+          hemi.intensity = 0.85;
+          sun.color.setHex(0xfff7ed);
+          sun.intensity = 0.95;
+          fillLight.intensity = 0.35;
+          Object.values(deskScreenMeshes).forEach(arr => arr.forEach(m => m.emissiveIntensity = 0.22));
+          showToast('Mode siang aktif');
+        }
+      });
+
+      // --- Briefing Harian (Multi-Agent Huddle) ---
+      document.getElementById('btnBriefing').addEventListener('click', () => {
+        camGoal.set(0, 0.6, 0.1);
+        camState.targetRadius = 22.8;
+        const intelTasks = {
+          imam: 'Laporan risiko strategis harian',
+          yubi: 'Rekap sentimen & isu publik',
+          pier: 'Temuan OSINT terbaru',
+          lukman: 'Update data & tren angka',
+          fauzi: 'Kliping media & berita',
+          jaka: 'Pemetaan jaringan & kontak',
+          ipul: 'Status siber & teknologi',
+          wawa: 'Laporan situasi wilayah',
+          hadi: 'Rekap patroli operasional',
+          paul: 'Pencatatan dokumen masuk hari ini',
+          dwi: 'Daftar reminder & arsip aktif'
+        };
+        Object.entries(intelTasks).forEach(([id, title]) => assignTask(id, title, 'Tinggi', true));
+        selectAgent('ainin');
+        sendChatToAgentAI('ainin', 'Tolong buat ringkasan Briefing Harian dari laporan intelijen 9 agen (Imam, Yubi, Pier, Lukman, Fauzi, Jaka, Ipul, Wawa, Hadi) serta status arsip & reminder dari Paul dan Dwi dalam format siap kirim ke WhatsApp.');
+        showToast('Briefing Harian dimulai — semua agen melapor ke Ainin!');
       });
 
       window.addEventListener('load', () => {
