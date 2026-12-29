@@ -150,6 +150,7 @@
         <button data-room="riset" type="button" class="room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/95 hover:bg-sky-50 text-slate-700 border border-slate-200 shadow-sm backdrop-blur-sm transition-colors">Ruang Riset</button>
         <button data-room="ops" type="button" class="room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/95 hover:bg-indigo-50 text-slate-700 border border-slate-200 shadow-sm backdrop-blur-sm transition-colors">Operasi &amp; Coding</button>
         <button data-room="server" type="button" class="room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-white/95 hover:bg-teal-50 text-slate-700 border border-slate-200 shadow-sm backdrop-blur-sm transition-colors">Arsip &amp; Server</button>
+        <button data-room="videotron" type="button" class="room-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-800/90 hover:bg-slate-900 text-amber-300 border border-slate-700 shadow-sm backdrop-blur-sm transition-colors">Videotron</button>
       </div>
 
       <!-- Camera Controls -->
@@ -304,6 +305,9 @@
               Kirim ke WA
             </button>
           </div>
+          <button id="btnCopyDoc" type="button" class="w-full py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10.5px] font-semibold shrink-0">
+            Salin Semua Teks Dokumen
+          </button>
         </div>
       </div>
 
@@ -646,15 +650,15 @@
       viewport.appendChild(renderer.domElement);
 
       // Orbit / smooth camera state
-      const camTarget = new THREE.Vector3(0, 0.6, 0.1);
-      const camGoal = new THREE.Vector3(0, 0.6, 0.1);
+      const camTarget = new THREE.Vector3(0, 1.55, -0.4);
+      const camGoal = new THREE.Vector3(0, 1.55, -0.4);
       const camState = {
         theta: Math.PI * 0.24,
         phi: Math.PI * 0.30,
-        radius: 22.8,
-        targetTheta: Math.PI * 0.24,
-        targetPhi: Math.PI * 0.30,
-        targetRadius: 22.8,
+        radius: 27.2,
+        targetTheta: Math.PI * 0.20,
+        targetPhi: Math.PI * 0.33,
+        targetRadius: 27.2,
         dragging: false,
         moved: false,
         lastX: 0,
@@ -993,10 +997,212 @@
       addServerRack(4.1, 4.1);
       addPlant(5.2, 4.2);
 
+
+      // --- Giant 3D LED Videotron (Live Domestic & International News Feed) ---
+      const vtCanvas = document.createElement('canvas');
+      vtCanvas.width = 1024;
+      vtCanvas.height = 420;
+      const vtCtx = vtCanvas.getContext('2d');
+      const vtTex = new THREE.CanvasTexture(vtCanvas);
+      vtTex.minFilter = THREE.LinearFilter;
+      vtTex.magFilter = THREE.LinearFilter;
+
+      const vtGroup = new THREE.Group();
+      // Heavy aluminum bezel frame
+      const vtFrame = makeBox(8.6, 3.65, 0.24, 0x0f172a, { metalness: 0.6, roughness: 0.32 });
+      vtGroup.add(vtFrame);
+
+      // Subtle LED glow rim
+      const vtRim = makeBox(8.78, 3.82, 0.14, 0x1e293b, { metalness: 0.5, roughness: 0.35 });
+      vtRim.position.z = -0.06;
+      vtGroup.add(vtRim);
+
+      // Mounting pillars down to the back wall
+      for (const px of [-3.2, 3.2]) {
+        const pillar = makeBox(0.24, 2.2, 0.2, 0x334155, { metalness: 0.6, roughness: 0.35 });
+        pillar.position.set(px, -2.1, -0.06);
+        vtGroup.add(pillar);
+      }
+
+      // Active glowing screen plane
+      const vtScreenMat = new THREE.MeshBasicMaterial({ map: vtTex });
+      const vtScreen = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 3.3), vtScreenMat);
+      vtScreen.position.z = 0.13;
+      vtScreen.userData.isVideotron = true;
+      vtGroup.add(vtScreen);
+
+      vtGroup.position.set(-0.2, 3.95, -4.92);
+      scene.add(vtGroup);
+
+      // Subtle ambient light emitted by Videotron onto desks below
+      const vtGlow = new THREE.PointLight(0x38bdf8, 0.45, 9);
+      vtGlow.position.set(-0.2, 3.6, -3.7);
+      scene.add(vtGlow);
+
+      let vtIndex = 0;
+      let vtSlideTimer = 0;
+      let vtTickerX = 1024;
+
+      function wrapCanvasText(ctx2, text, x, y, maxWidth, lineHeight, maxLines) {
+        const words = String(text || '').split(' ');
+        let line = '';
+        let lines = 0;
+        for (let n = 0; n < words.length; n++) {
+          const testLine = line + words[n] + ' ';
+          if (ctx2.measureText(testLine).width > maxWidth && n > 0) {
+            ctx2.fillText(line.trim(), x, y);
+            line = words[n] + ' ';
+            y += lineHeight;
+            lines++;
+            if (lines >= maxLines - 1) {
+              ctx2.fillText(line.trim() + (n < words.length - 1 ? '...' : ''), x, y);
+              return;
+            }
+          } else {
+            line = testLine;
+          }
+        }
+        ctx2.fillText(line.trim(), x, y);
+      }
+
+      function drawVideotronCanvas() {
+        const w = vtCanvas.width;
+        const h = vtCanvas.height;
+
+        // Deep command-center navy gradient
+        const grad = vtCtx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, '#0b1424');
+        grad.addColorStop(1, '#16243d');
+        vtCtx.fillStyle = grad;
+        vtCtx.fillRect(0, 0, w, h);
+
+        // Subtle grid overlay
+        vtCtx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        vtCtx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 48) {
+          vtCtx.beginPath(); vtCtx.moveTo(gx, 0); vtCtx.lineTo(gx, h); vtCtx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 48) {
+          vtCtx.beginPath(); vtCtx.moveTo(0, gy); vtCtx.lineTo(w, gy); vtCtx.stroke();
+        }
+
+        // Header bar
+        vtCtx.fillStyle = '#0f172a';
+        vtCtx.fillRect(0, 0, w, 58);
+        vtCtx.fillStyle = '#f97316';
+        vtCtx.fillRect(0, 56, w, 3);
+
+        // Blinking LIVE pill
+        const liveOn = Math.floor(tElapsed * 2) % 2 === 0;
+        vtCtx.fillStyle = liveOn ? '#ef4444' : '#991b1b';
+        vtCtx.beginPath();
+        vtCtx.roundRect(24, 15, 92, 28, 14);
+        vtCtx.fill();
+        vtCtx.fillStyle = '#ffffff';
+        vtCtx.font = 'bold 15px Inter, sans-serif';
+        vtCtx.fillText('● LIVE', 40, 34);
+
+        vtCtx.fillStyle = '#f8fafc';
+        vtCtx.font = 'bold 21px Inter, sans-serif';
+        vtCtx.fillText('VIDEOTRON SUMBER BERITA INTELIJEN (DN & LN)', 134, 36);
+
+        vtCtx.fillStyle = '#94a3b8';
+        vtCtx.font = '600 18px Inter, sans-serif';
+        vtCtx.textAlign = 'right';
+        vtCtx.fillText(new Date().toTimeString().slice(0, 8) + ' WIB', w - 24, 36);
+        vtCtx.textAlign = 'left';
+
+        // Current issue slide
+        const listArr = (typeof issues !== 'undefined' && issues.length > 0) ? issues : [];
+        if (listArr.length > 0) {
+          const item = listArr[vtIndex % listArr.length];
+          const scopeText = (item.scope || 'Dalam Negeri').toUpperCase();
+          const isLN = scopeText.includes('LUAR');
+
+          // Scope badge (Dalam Negeri vs Luar Negeri)
+          vtCtx.fillStyle = isLN ? '#0284c7' : '#059669';
+          vtCtx.beginPath();
+          vtCtx.roundRect(28, 82, 168, 32, 8);
+          vtCtx.fill();
+          vtCtx.fillStyle = '#ffffff';
+          vtCtx.font = 'bold 16px Inter, sans-serif';
+          vtCtx.fillText(scopeText, 44, 104);
+
+          // Category badge
+          const catColor = item.category === 'Keamanan NKRI' ? '#dc2626' : (item.category === 'Ekonomi' ? '#d97706' : '#4f46e5');
+          vtCtx.fillStyle = catColor;
+          vtCtx.beginPath();
+          vtCtx.roundRect(210, 82, 200, 32, 8);
+          vtCtx.fill();
+          vtCtx.fillStyle = '#ffffff';
+          vtCtx.fillText(String(item.category || 'Keamanan NKRI').toUpperCase(), 226, 104);
+
+          // Verified sources badge
+          const ok = item.sources.length >= 3;
+          vtCtx.fillStyle = ok ? '#10b981' : '#e11d48';
+          vtCtx.beginPath();
+          vtCtx.roundRect(w - 256, 82, 228, 32, 8);
+          vtCtx.fill();
+          vtCtx.fillStyle = '#ffffff';
+          vtCtx.fillText(ok ? `✓ ${item.sources.length}/3 SUMBER SIAP LAPINT` : `! ${item.sources.length}/3 PERLU SUMBER`, w - 240, 104);
+
+          // Headline
+          vtCtx.fillStyle = '#ffffff';
+          vtCtx.font = 'bold 31px Inter, sans-serif';
+          wrapCanvasText(vtCtx, item.title, 28, 160, w - 56, 39, 2);
+
+          // Sources list box
+          vtCtx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          vtCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          vtCtx.lineWidth = 1.5;
+          vtCtx.beginPath();
+          vtCtx.roundRect(28, 226, w - 56, 118, 10);
+          vtCtx.fill();
+          vtCtx.stroke();
+
+          vtCtx.fillStyle = '#38bdf8';
+          vtCtx.font = 'bold 15px Inter, sans-serif';
+          vtCtx.fillText(`SUMBER BERITA (Patroli: ${item.scout} • Analis: ${(item.assignedTo || '-').toUpperCase()}):`, 46, 252);
+
+          vtCtx.fillStyle = '#e2e8f0';
+          vtCtx.font = '500 18px Inter, sans-serif';
+          const maxShow = Math.min(3, item.sources.length);
+          for (let i = 0; i < maxShow; i++) {
+            const srcLine = String(item.sources[i]).slice(0, 82);
+            vtCtx.fillText(`${i + 1}. ${srcLine}`, 46, 280 + i * 25);
+          }
+
+          // Slide dots indicator
+          for (let dIdx = 0; dIdx < Math.min(listArr.length, 6); dIdx++) {
+            vtCtx.fillStyle = dIdx === (vtIndex % listArr.length) ? '#f97316' : 'rgba(255,255,255,0.28)';
+            vtCtx.beginPath();
+            vtCtx.arc(w - 40 - (Math.min(listArr.length, 6) - 1 - dIdx) * 18, 360, 5, 0, Math.PI * 2);
+            vtCtx.fill();
+          }
+        }
+
+        // Bottom news ticker bar
+        vtCtx.fillStyle = '#1e293b';
+        vtCtx.fillRect(0, h - 42, w, 42);
+        vtCtx.fillStyle = '#38bdf8';
+        vtCtx.fillRect(0, h - 42, w, 2);
+
+        const tickerItems = listArr.map(it => `[${(it.scope || 'DN').includes('Luar') ? 'LN' : 'DN'} • ${it.category}] ${it.title}`).join('   ///   ');
+        vtCtx.font = '600 19px Inter, sans-serif';
+        vtCtx.fillStyle = '#f8fafc';
+        const tickerText = tickerItems || 'Patroli aktif Wawa (Media Online) & Hadi (Media Sosial) memantau stabilitas NKRI...';
+        const tw = vtCtx.measureText(tickerText).width;
+        vtCtx.fillText(tickerText, vtTickerX, h - 14);
+        if (vtTickerX < -tw) vtTickerX = w;
+
+        vtTex.needsUpdate = true;
+      }
+
       // --- Articulated 3D Agent Characters ---
       const agentObjects = {};
       const labelEls = {};
       const clickableMeshes = [];
+      clickableMeshes.push(vtScreen);
 
       function buildAgent3D(a) {
         const g = new THREE.Group();
@@ -1287,11 +1493,26 @@
           raycaster.setFromCamera(pointer, camera);
           const hits = raycaster.intersectObjects(clickableMeshes);
           if (hits.length > 0) {
-            const id = hits[0].object.userData.agentId;
-            if (id) {
-              selectAgent(id);
-              const ag = agents.find(x => x.id === id);
-              showToast(`Terpilih: ${ag.name} (${ag.role})`);
+            if (hits[0].object.userData.isVideotron) {
+              document.querySelectorAll('.side-tab').forEach(b => {
+                const isIsu = b.dataset.tab === 'issues';
+                b.className = isIsu
+                  ? 'side-tab flex-1 py-2 text-[10.5px] font-semibold rounded-t-lg border-b-2 border-slate-900 text-slate-900 bg-white'
+                  : 'side-tab flex-1 py-2 text-[10.5px] font-medium rounded-t-lg border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+              });
+              document.getElementById('panelChat').classList.add('hidden');
+              document.getElementById('panelDocs').classList.add('hidden');
+              document.getElementById('panelTasks').classList.add('hidden');
+              document.getElementById('panelIssues').classList.remove('hidden');
+              if (window.innerWidth < 1024) document.getElementById('sidePanel').classList.remove('translate-x-full');
+              showToast('Membuka daftar berita & sumber dari Videotron');
+            } else {
+              const id = hits[0].object.userData.agentId;
+              if (id) {
+                selectAgent(id);
+                const ag = agents.find(x => x.id === id);
+                showToast(`Terpilih: ${ag.name} (${ag.role})`);
+              }
             }
           }
         }
@@ -1603,6 +1824,15 @@
         document.getElementById('statWorking').textContent = workingCount;
         document.getElementById('statDone').textContent = completedCount;
 
+        // Update live 3D Videotron feed & scrolling ticker
+        vtSlideTimer += dt;
+        if (vtSlideTimer > 4.5 && typeof issues !== 'undefined' && issues.length > 0) {
+          vtSlideTimer = 0;
+          vtIndex = (vtIndex + 1) % issues.length;
+        }
+        vtTickerX -= dt * 78;
+        drawVideotronCanvas();
+
         updateCameraTransform(false);
         renderer.render(scene, camera);
       }
@@ -1869,6 +2099,54 @@
         return escapeHtml(raw).replace(/\n/g, '<br/>');
       }
 
+      function sanitizeFilename(name, ext) {
+        const base = String(name || 'dokumen')
+          .replace(/\.(txt|md|doc|docx)$/i, '')
+          .replace(/[<>:"/\\|?*]+/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 80) || 'dokumen';
+        return base + ext;
+      }
+
+      function triggerDownload(filename, content, mimeType) {
+        let ok = false;
+        try {
+          const blob = new Blob([content], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.style.display = 'none';
+          a.href = url;
+          a.setAttribute('download', filename);
+          a.target = '_self';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            try { a.remove(); } catch (e) {}
+            try { URL.revokeObjectURL(url); } catch (e) {}
+          }, 10000);
+          ok = true;
+        } catch (err) {
+          ok = false;
+        }
+
+        if (!ok) {
+          try {
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = 'data:' + mimeType + ',' + encodeURIComponent(content);
+            a.setAttribute('download', filename);
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => { try { a.remove(); } catch (e) {} }, 3000);
+            ok = true;
+          } catch (err2) {
+            ok = false;
+          }
+        }
+        return ok;
+      }
+
       // --- Export Genuine Word-Compatible (.doc) matching user DOCX ---
       document.getElementById('btnDownloadWord').addEventListener('click', () => {
         saveCurrentDocFromInputs();
@@ -1925,17 +2203,9 @@
   <div class="cls" style="margin-top: 40px;">RAHASIA</div>
 </body>
 </html>`;
-        const blob = new Blob(['\ufeff' + docHtml], { type: 'application/msword;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const safeName = pData.hal.replace(/[^a-zA-Z0-9\-_ ]/g, '').trim() || 'LAPINTEL';
-        a.href = url;
-        a.download = `D VI - LAPINTEL ${safeName}.doc`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast(`Mengunduh ${a.download}`);
+        const fileName = sanitizeFilename(`D VI - LAPINTEL ${pData.hal}`, '.doc');
+        const ok = triggerDownload(fileName, '\ufeff' + docHtml, 'application/msword;charset=utf-8');
+        showToast(ok ? `Mengunduh ${fileName}` : 'Browser memblokir unduhan—gunakan tombol Unduh dari web Cloudflare');
       });
 
       // --- Infografis 1 Halaman Modal & Print PDF ---
@@ -1963,17 +2233,27 @@
         saveCurrentDocFromInputs();
         const cur = docs.find(d => d.id === activeDocId);
         if (!cur) return;
-        const blob = new Blob([cur.content], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = cur.title.endsWith('.txt') || cur.title.endsWith('.md') ? cur.title : `${cur.title}.txt`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast(`Mengunduh ${a.download}`);
+        const ext = cur.title.toLowerCase().endsWith('.md') ? '.md' : '.txt';
+        const fileName = sanitizeFilename(cur.title, ext);
+        const ok = triggerDownload(fileName, '\ufeff' + cur.content, 'text/plain;charset=utf-8');
+        showToast(ok ? `Mengunduh ${fileName}` : 'Browser memblokir unduhan—gunakan tombol Unduh dari web Cloudflare');
       });
+
+      document.getElementById('btnCopyDoc').addEventListener('click', async () => {
+        saveCurrentDocFromInputs();
+        const cur = docs.find(d => d.id === activeDocId);
+        if (!cur) return;
+        try {
+          await navigator.clipboard.writeText(cur.content);
+          showToast('Teks dokumen berhasil disalin!');
+        } catch (err) {
+          const ta = document.getElementById('docContentInput');
+          ta.select();
+          document.execCommand('copy');
+          showToast('Teks dokumen berhasil disalin!');
+        }
+      });
+
 
       document.getElementById('btnSendDocWa').addEventListener('click', () => {
         saveCurrentDocFromInputs();
@@ -1996,11 +2276,12 @@
 
       // --- Room Quick-Jump Buttons ---
       const roomPresets = {
-        all:    { x: 0,    y: 0.6, z: 0.1,  r: 22.8, theta: Math.PI * 0.24, phi: Math.PI * 0.30 },
+        all:    { x: 0,    y: 1.55, z: -0.4, r: 27.2, theta: Math.PI * 0.20, phi: Math.PI * 0.33 },
         lobby:  { x: -3.2, y: 0.7, z: -2.4, r: 12.8, theta: Math.PI * 0.20, phi: Math.PI * 0.32 },
         riset:  { x: 3.1,  y: 0.7, z: -2.4, r: 13.0, theta: Math.PI * 0.26, phi: Math.PI * 0.31 },
         ops:    { x: -2.7, y: 0.7, z: 2.3,  r: 13.2, theta: Math.PI * 0.22, phi: Math.PI * 0.31 },
-        server: { x: 2.9,  y: 0.7, z: 2.3,  r: 13.0, theta: Math.PI * 0.28, phi: Math.PI * 0.31 }
+        server: { x: 2.9,  y: 0.7, z: 2.3,  r: 13.0, theta: Math.PI * 0.28, phi: Math.PI * 0.31 },
+        videotron: { x: -0.2, y: 2.8, z: -4.2, r: 9.8, theta: 0.04, phi: Math.PI * 0.43 }
       };
 
       document.querySelectorAll('.room-btn').forEach(btn => {
@@ -2090,7 +2371,8 @@
       let issues = [
         {
           id: 1,
-          title: 'Ancaman Ransomware & Gangguan Infrastruktur Layanan Publik Digital',
+          title: 'Serangan Siber pada Layanan Publik Pemerintah Daerah di Luar Negeri (Pelajaran Risiko PDNS)',
+          scope: 'Luar Negeri',
           category: 'Keamanan NKRI',
           scout: 'Wawa',
           status: 'Siap LAPINTEL',
@@ -2103,7 +2385,8 @@
         },
         {
           id: 2,
-          title: 'Gejolak Harga Pangan & Tekanan Distribusi Logistik Strategis',
+          title: 'Gejolak Harga Pangan & Tekanan Distribusi Logistik Strategis Nasional',
+          scope: 'Dalam Negeri',
           category: 'Ekonomi',
           scout: 'Wawa',
           status: 'Siap LAPINTEL',
@@ -2116,7 +2399,8 @@
         },
         {
           id: 3,
-          title: 'Isu Pelanggaran Batas Wilayah Laut & Aktivitas Kapal Asing (Menunggu Sumber)',
+          title: 'Isu Pelanggaran Batas Wilayah Laut & Aktivitas Kapal Asing',
+          scope: 'Dalam Negeri',
           category: 'Kedaulatan NKRI',
           scout: 'Hadi',
           status: 'Perlu Sumber',
@@ -2160,7 +2444,7 @@
 
           card.innerHTML = `
             <div class="flex items-start justify-between gap-1.5">
-              <span class="px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${categoryBadgeClass(item.category)}">${item.category}</span>
+              <div class="flex items-center gap-1 flex-wrap"><span class="px-1.5 py-0.5 rounded text-[9px] font-bold text-white ${(item.scope || 'Dalam Negeri').includes('Luar') ? 'bg-sky-600' : 'bg-emerald-600'}">${escapeHtml(item.scope || 'Dalam Negeri')}</span><span class="px-1.5 py-0.5 rounded border text-[9.5px] font-bold ${categoryBadgeClass(item.category)}">${item.category}</span></div>
               ${srcBadge}
             </div>
             <div class="text-[11.5px] font-bold text-slate-800 leading-snug">${escapeHtml(item.title)}</div>
@@ -2284,6 +2568,7 @@
         renderTasks();
         renderDocs();
         renderIssues();
+        drawVideotronCanvas();
         assignTask('pier', 'Laporan intelijen OSINT harian', 'Normal', true);
         requestAnimationFrame(animate);
       });
