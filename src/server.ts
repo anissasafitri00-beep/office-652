@@ -31,50 +31,38 @@ const ROLE_PROMPTS: Record<string, string> = {
   dwi: "Kamu adalah Dwi, Manajemen Arsip, Pencatatan & Reminder di Arsip & Server."
 };
 
-const LAPINTEL_INSTRUCTION = `Susun ulang teks/isu berikut menjadi Laporan Intelijen resmi dengan struktur PERSIS seperti berikut (bahasa Indonesia baku, tanpa pengantar di luar dokumen):
+const LAPINTEL_INSTRUCTION = `Susun ulang teks/isu berikut menjadi Laporan Intelijen resmi berbahasa Indonesia baku (tanpa pengantar di luar dokumen) dengan struktur dan panjang kata PERSIS seperti di bawah ini:
 
-RAHASIA
-BADAN INTELIJEN NEGARA
-DEPUTI-VI
+[JUDUL LAPORAN: ditulis dalam kalimat langsung, baku, dan menggambarkan permasalahan inti secara jelas]
 
-LAPORAN INTELIJEN
-Nomor : LAPINT-   /DE-VI/[BULAN_ROMAWI]/[TAHUN]
+SUMMARY
+[1 paragraf ringkasan eksekutif sekitar 100 kata yang merangkum keseluruhan temuan secara padat: identifikasi ancaman utama, kerentanan yang dieksploitasi, implikasinya bagi Indonesia, hingga intisari langkah mitigasi yang diperlukan.]
 
-Kepada   : Yth. Deputi-VI BIN
-Dari     : Direktur-65
-Tembusan : Yth. Direktur-61
-Hal      : [Judul singkat & padat]
-Nilai    : C-3
+1. FAKTA - FAKTA
+- Unsur 5W+1H: [Uraikan fakta pertama yang memuat dasar permasalahan (Siapa, Apa, Kapan, Di mana, Mengapa, dan Bagaimana) secara deskriptif dengan panjang sekitar 100 kata.]
+- Detail Teknis/Operasional: [Uraikan fakta kedua yang berfokus pada detail teknis kerentanan, metode eksploitasi, atau taktik, teknik, dan prosedur (TTP) aktor ancaman dengan panjang sekitar 100 kata.]
+- Vektor Serangan/Target: [Uraikan fakta ketiga mengenai vektor serangan, spesifikasi target, atau penyebaran ancaman dengan panjang sekitar 100 kata.]
+- Temuan Lanjutan/Konteks: [Uraikan fakta keempat terkait temuan tambahan, kerentanan terkait, atau respons awal dari penyedia layanan/vendor dengan panjang sekitar 100 kata.]
 
-I. INDIKASI
-Pada [tanggal], diperoleh informasi mengenai [ringkasan]. Sehubungan dengan hal tersebut dapat dilaporkan sebagai berikut:
-A. [Fakta/indikasi utama]
-B. [Detail teknis / kronologi / sumber]
-C. [Keterkaitan ancaman / aktor]
-D. [Perkembangan terbaru]
+2. ANALISA
+- Judgement: [Berikan penilaian intelijen yang mengaitkan fakta-fakta di atas dengan kerentanan atau lanskap keamanan siber di Indonesia secara komprehensif, panjang sekitar 80 kata.]
+- Early Warning: [Berikan peringatan dini yang menjabarkan skenario terburuk atau risiko langsung bagi instansi, sektor kritis, atau masyarakat Indonesia, panjang sekitar 80 kata.]
+- Forecasting: [Berikan perkiraan intelijen mengenai potensi perkembangan ancaman ke depan, modifikasi metode, atau sektor baru yang mungkin ditargetkan di Indonesia, panjang sekitar 80 kata.]
 
-II. ANALISA
-A. [Analisa penyebab dan pola]
-B. [Analisa keterkaitan dengan keamanan/ekonomi/kedaulatan NKRI atau ancaman siber]
-C. [Proyeksi eskalasi risiko]
+3. DAMPAK
+- Dampak Teknis/Langsung: [Jelaskan dampak langsung pada sistem, operasional, atau infrastruktur jika ancaman berhasil dieksploitasi di Indonesia, panjang sekitar 80 kata.]
+- Dampak Lanjutan/Ekonomi: [Jelaskan dampak sekunder seperti kerugian finansial, pencurian kekayaan intelektual, atau gangguan rantai pasok (supply chain) bagi Indonesia, panjang sekitar 80 kata.]
+- Dampak Strategis/Sosial: [Jelaskan dampak strategis seperti reputasi negara, kepercayaan publik, kerahasiaan data nasional, atau stabilitas keamanan, panjang sekitar 80 kata.]
 
-III. DAMPAK
-A. [Dampak langsung]
-B. [Dampak lanjutan]
+4. UPAYA YANG SUDAH DILAKUKAN BADAN INTELIJEN NEGARA
+1. [Langkah proaktif pertama: pengawasan, patroli siber, dan deteksi dini terkait ancaman spesifik tersebut.]
+2. [Langkah kedua: pengumpulan bahan keterangan, analisis teknis/intelijen, dan verifikasi lintas sumber.]
+3. [Langkah ketiga: koordinasi lintas instansi maupun instruksi pengamanan yang telah dan sedang dilakukan BIN.]
 
-IV. UPAYA
-A. [Langkah pemantauan/mitigasi yang sudah atau sedang berjalan]
-B. [Koordinasi pencatatan arsip dan pelaporan]
-
-V. SARAN TINDAK
-A. [Rekomendasi teknis/operasional]
-B. [Rekomendasi koordinasi lintas instansi]
-
-Demikian mohon menjadi periksa dan petunjuk lebih lanjut.
-
-Autentikasi :
-
-RAHASIA`;
+5. SARAN TINDAK
+- [Nama Instansi/Stakeholder 1, misal: BSSN/Kementerian Terkait]: [Rekomendasi tindakan taktis/operasional secara spesifik.]
+- [Nama Instansi/Stakeholder 2, misal: Pengelola Objek Vital Nasional/BUMN]: [Saran mitigasi risiko mandiri, audit sistem, atau pembaruan kebijakan keamanan jaringan.]
+- [Nama Instansi/Stakeholder 3, misal: Kementerian Komdigi/Publik]: [Saran edukasi publik, literasi keamanan siber, atau penguatan regulasi.]`;
 
 // =========================================================
 // DAFTAR FEED RSS OTOMATIS (DN, LN, & BLOG SIBER)
@@ -490,7 +478,7 @@ export default {
               content: `Instruksi: ${instruction}\n\nIsi dokumen:\n${content.slice(0, 8000)}`
             }
           ],
-          max_tokens: 2000,
+          max_tokens: 3400,
           temperature: 0.3
         });
 
