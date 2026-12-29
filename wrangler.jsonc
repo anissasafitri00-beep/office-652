@@ -11,7 +11,7 @@
     "run_worker_first": ["/agents/*", "/oauth/*", "/api/*"]
   },
   "triggers": {
-    "crons": ["0 0 * * *"]
+    "crons": ["0 */3 * * *"]
   },
   "durable_objects": {
     "bindings": [
