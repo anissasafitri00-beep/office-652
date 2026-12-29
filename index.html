@@ -2084,8 +2084,8 @@
       function parseLapintel(text, fallbackTitle) {
         const clean = String(text || '');
         const getField = (label) => {
-          const m = clean.match(new RegExp('(?:^|\\n)\\s*\\*?' + label + '\\*?\\s*:\\s*(.+)', 'i'));
-          return m ? m[1].replace(/^\*+|\*+$/g, '').trim() : '';
+          const m = clean.match(new RegExp('(?:^|\\n)\\s*\\*?(?:' + label + ')\\*?\\s*:\\s*(.+)', 'i'));
+          return (m && m[1]) ? m[1].replace(/^\*+|\*+$/g, '').trim() : '';
         };
         const getSection = (header, nextHeaders) => {
           const nextPattern = nextHeaders.length
