@@ -315,9 +315,14 @@
               Kirim ke WA
             </button>
           </div>
-          <button id="btnCopyDoc" type="button" class="w-full py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10.5px] font-semibold shrink-0">
-            Salin Semua Teks Dokumen
-          </button>
+          <div class="grid grid-cols-2 gap-1.5 shrink-0">
+            <button id="btnCopyWaReport" type="button" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10.5px] font-semibold">
+              Salin Laporan WA
+            </button>
+            <button id="btnCopyDoc" type="button" class="py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-[10.5px] font-semibold">
+              Salin Semua Teks
+            </button>
+          </div>
         </div>
       </div>
 
@@ -388,55 +393,49 @@
       </div>
     </div>
 
-    <!-- Printable 16:9 / A4 Landscape Sheet matching user PDF style -->
-    <div id="infografisSheet" class="info-bg w-full max-w-[1160px] aspect-[297/210] rounded-lg shadow-2xl p-4 sm:p-5 flex flex-col gap-2.5 text-white border border-slate-700 overflow-hidden select-text">
-      <!-- Top White Header -->
-      <div class="bg-white text-slate-900 rounded px-4 py-2 text-center shadow">
-        <h2 id="infoTitle" contenteditable="true" class="text-sm sm:text-lg font-extrabold tracking-wide uppercase outline-none">JUDUL LAPORAN INTELIJEN</h2>
-      </div>
-
-      <!-- Row 1: 3 Highlight Boxes -->
-      <div class="grid grid-cols-3 gap-2.5">
-        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
-          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">ISU SIBER</div>
-          <div id="infoIsu" contenteditable="true" class="p-2 text-center font-bold text-xs sm:text-sm flex-1 flex items-center justify-center outline-none">Ancaman Siber</div>
+    <!-- Printable A4 Landscape 5-Column Infographic matching user's latest PDF -->
+    <div id="infografisSheet" class="w-full max-w-[1180px] aspect-[297/210] rounded-lg shadow-2xl flex flex-col overflow-hidden select-text text-slate-900 border border-slate-700 bg-white">
+      <!-- Top Navy Header -->
+      <div class="bg-[#0b1f44] text-white px-5 py-3 flex items-center gap-3.5 shrink-0 border-b-4 border-amber-400">
+        <div class="w-11 h-11 rounded-xl bg-red-600 flex items-center justify-center text-white font-black text-2xl shrink-0 shadow">!</div>
+        <div class="flex-1 min-w-0">
+          <h2 id="infoTitle" contenteditable="true" class="text-base sm:text-xl font-black tracking-wide uppercase leading-tight text-amber-300 outline-none">JUDUL LAPORAN INTELIJEN</h2>
+          <div id="infoSubtitle" contenteditable="true" class="text-[10.5px] sm:text-xs text-slate-200 mt-0.5 leading-snug outline-none">Ringkasan singkat ancaman dan potensi dampaknya terhadap sistem serta data organisasi.</div>
         </div>
-        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
-          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">POTENSI ANCAMAN</div>
-          <div id="infoPotensi" contenteditable="true" class="p-2 text-center font-bold text-xs sm:text-sm flex-1 flex items-center justify-center outline-none">Kebocoran Data</div>
-        </div>
-        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
-          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">ASAL ANCAMAN</div>
-          <div id="infoAsal" contenteditable="true" class="p-2 text-center font-bold text-xs sm:text-sm flex-1 flex items-center justify-center outline-none">Kerentanan Sistem</div>
+        <div class="text-right shrink-0 hidden sm:block">
+          <div class="text-xs font-extrabold tracking-widest text-sky-300">DEPUTI-VI</div>
+          <div id="infoDateBadge" contenteditable="true" class="text-[10px] text-slate-300 outline-none">29 Desember 2026</div>
         </div>
       </div>
 
-      <!-- Row 2: INDIKASI & ANALISA -->
-      <div class="grid grid-cols-2 gap-2.5 flex-1 min-h-0">
-        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
-          <div class="bg-white text-slate-900 font-extrabold text-xs sm:text-sm px-3 py-0.5 uppercase tracking-wide w-fit">INDIKASI</div>
-          <div id="infoIndikasi" contenteditable="true" class="p-2.5 text-[10px] sm:text-[11px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
+      <!-- 5 Columns Body -->
+      <div class="grid grid-cols-5 flex-1 min-h-0">
+        <div class="flex flex-col border-r border-slate-200 bg-[#f0f6ff] min-h-0">
+          <div class="bg-[#1d4ed8] text-white text-center font-extrabold text-[11px] sm:text-xs py-1.5 uppercase tracking-wider shrink-0">FAKTA-FAKTA</div>
+          <div id="infoIndikasi" contenteditable="true" class="p-2.5 text-[9.5px] sm:text-[10px] leading-snug space-y-1.5 overflow-y-auto flex-1 outline-none"></div>
         </div>
-        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
-          <div class="bg-white text-slate-900 font-extrabold text-xs sm:text-sm px-3 py-0.5 uppercase tracking-wide w-fit">ANALISA</div>
-          <div id="infoAnalisa" contenteditable="true" class="p-2.5 text-[10px] sm:text-[11px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
+        <div class="flex flex-col border-r border-slate-200 bg-[#f0fdf4] min-h-0">
+          <div class="bg-[#15803d] text-white text-center font-extrabold text-[11px] sm:text-xs py-1.5 uppercase tracking-wider shrink-0">ANALISA</div>
+          <div id="infoAnalisa" contenteditable="true" class="p-2.5 text-[9.5px] sm:text-[10px] leading-snug space-y-1.5 overflow-y-auto flex-1 outline-none"></div>
+        </div>
+        <div class="flex flex-col border-r border-slate-200 bg-[#fff7ed] min-h-0">
+          <div class="bg-[#c2410c] text-white text-center font-extrabold text-[11px] sm:text-xs py-1.5 uppercase tracking-wider shrink-0">DAMPAK</div>
+          <div id="infoDampak" contenteditable="true" class="p-2.5 text-[9.5px] sm:text-[10px] leading-snug space-y-1.5 overflow-y-auto flex-1 outline-none"></div>
+        </div>
+        <div class="flex flex-col border-r border-slate-200 bg-[#f0fdfa] min-h-0">
+          <div class="bg-[#0f766e] text-white text-center font-extrabold text-[11px] sm:text-xs py-1.5 uppercase tracking-wider shrink-0">UPAYA</div>
+          <div id="infoUpaya" contenteditable="true" class="p-2.5 text-[9.5px] sm:text-[10px] leading-snug space-y-1.5 overflow-y-auto flex-1 outline-none"></div>
+        </div>
+        <div class="flex flex-col bg-[#faf5ff] min-h-0">
+          <div class="bg-[#6d28d9] text-white text-center font-extrabold text-[11px] sm:text-xs py-1.5 uppercase tracking-wider shrink-0">SARAN TINDAK</div>
+          <div id="infoSaran" contenteditable="true" class="p-2.5 text-[9.5px] sm:text-[10px] leading-snug space-y-1.5 overflow-y-auto flex-1 outline-none"></div>
         </div>
       </div>
 
-      <!-- Row 3: DAMPAK, UPAYA, SARAN TINDAK -->
-      <div class="grid grid-cols-3 gap-2.5 h-[30%] min-h-[110px]">
-        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
-          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">DAMPAK</div>
-          <div id="infoDampak" contenteditable="true" class="p-2 text-[9.5px] sm:text-[10.5px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
-        </div>
-        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
-          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">UPAYA</div>
-          <div id="infoUpaya" contenteditable="true" class="p-2 text-[9.5px] sm:text-[10.5px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
-        </div>
-        <div class="border-2 border-white bg-[#243248]/95 rounded flex flex-col overflow-hidden">
-          <div class="bg-white text-slate-900 text-center font-extrabold text-[11px] sm:text-xs py-0.5 uppercase tracking-wide">SARAN TINDAK</div>
-          <div id="infoSaran" contenteditable="true" class="p-2 text-[9.5px] sm:text-[10.5px] leading-snug whitespace-pre-wrap overflow-y-auto flex-1 outline-none"></div>
-        </div>
+      <!-- Footer Warning Bar -->
+      <div class="bg-[#0b1f44] text-white px-4 py-2 flex items-center justify-between gap-3 shrink-0 border-t-2 border-amber-400">
+        <div id="infoFooterWarn" contenteditable="true" class="text-[10px] sm:text-[10.5px] text-amber-200 font-semibold outline-none">INGAT! Segera perbarui sistem ke versi terbaru, lakukan pemantauan rutin, dan terapkan keamanan siber berlapis.</div>
+        <div id="infoFooterSrc" contenteditable="true" class="text-[9.5px] text-sky-300 shrink-0 outline-none">Sumber: Patroli OSINT / DEPUTI-VI</div>
       </div>
     </div>
   </div>
@@ -2085,48 +2084,107 @@
       function parseLapintel(text, fallbackTitle) {
         const clean = String(text || '');
         const getField = (label) => {
-          const m = clean.match(new RegExp(label + '\\s*:\\s*(.+)', 'i'));
-          return m ? m[1].trim() : '';
+          const m = clean.match(new RegExp('(?:^|\\n)\\s*\\*?' + label + '\\*?\\s*:\\s*(.+)', 'i'));
+          return m ? m[1].replace(/^\*+|\*+$/g, '').trim() : '';
         };
         const getSection = (header, nextHeaders) => {
           const nextPattern = nextHeaders.length
-            ? `(?=(?:^|\\n)\\s*(?:${nextHeaders.join('|')})|Demikian mohon|Autentikasi|RAHASIA\\s*$)`
-            : '(?=Demikian mohon|Autentikasi|$)';
-          const re = new RegExp(`(?:^|\\n)\\s*(?:${header})\\s*\\n([\\s\\S]*?)${nextPattern}`, 'i');
+            ? `(?=(?:^|\\n)\\s*\\*?(?:${nextHeaders.join('|')})|Demikian mohon|Autentikasi|\\*DUMP\\*|RAHASIA\\s*$)`
+            : '(?=Demikian mohon|Autentikasi|\\*DUMP\\*|$)';
+          const re = new RegExp(`(?:^|\\n)\\s*\\*?(?:${header})\\*?\\s*\\n([\\s\\S]*?)${nextPattern}`, 'i');
           const m = clean.match(re);
           return m ? m[1].trim() : '';
         };
+        const splitPoints = (raw) => {
+          if (!raw) return { intro: '', pts: [] };
+          const lines = String(raw).split(/\n+/).map(l => l.trim()).filter(Boolean);
+          const pts = [];
+          let intro = '';
+          for (const line of lines) {
+            const pm = line.match(/^(?:[A-Z]\.|[0-9]+\.|\-|\•)\s+(.+)$/);
+            if (pm) {
+              pts.push(pm[1].trim());
+            } else if (pts.length === 0) {
+              intro = intro ? intro + ' ' + line : line;
+            } else {
+              pts[pts.length - 1] += ' ' + line;
+            }
+          }
+          return { intro, pts };
+        };
 
-        const firstLine = clean.split(/\n+/).map(l => l.trim()).find(l => l && !/^(RAHASIA|BADAN INTELIJEN|DEPUTI-VI|LAPORAN INTELIJEN|Nomor\s*:|Kepada\s*:|Dari\s*:|Tembusan\s*:|Hal\s*:|Nilai\s*:|SUMMARY)/i.test(l)) || '';
+        const todayStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        const romanMonth = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][new Date().getMonth()];
 
-        const summary = getSection('SUMMARY', ['1\\.\\s*FAKTA', 'I\\.\\s*INDIKASI', 'FAKTA\\s*-\\s*FAKTA']);
-        const fakta = getSection('1\\.\\s*FAKTA\\s*-\\s*FAKTA|I\\.\\s*INDIKASI|INDIKASI:', ['2\\.\\s*ANALISA', 'II\\.\\s*ANALISA', 'ANALISA:']);
-        const analisa = getSection('2\\.\\s*ANALISA|II\\.\\s*ANALISA|ANALISA:', ['3\\.\\s*DAMPAK', 'III\\.\\s*DAMPAK', 'DAMPAK:']);
-        const dampak = getSection('3\\.\\s*DAMPAK|III\\.\\s*DAMPAK|DAMPAK:', ['4\\.\\s*UPAYA', 'IV\\.\\s*UPAYA', 'UPAYA:']);
-        const upaya = getSection('4\\.\\s*UPAYA(?:\\s+YANG\\s+SUDAH\\s+DILAKUKAN\\s+BADAN\\s+INTELIJEN\\s+NEGARA)?|IV\\.\\s*UPAYA|UPAYA:', ['5\\.\\s*SARAN\\s+TINDAK', 'V\\.\\s*SARAN\\s+TINDAK', 'SARAN\\s+TINDAK:']);
-        const saran = getSection('5\\.\\s*SARAN\\s+TINDAK|V\\.\\s*SARAN\\s+TINDAK|SARAN\\s+TINDAK:', []);
+        const perihal = getField('Perihal|Hal') || String(fallbackTitle || 'Laporan Intelijen').replace(/\.(txt|md|doc|docx)$/i, '').replace(/^LAPINTEL\s*-\s*/i, '');
+        const tanggal = getField('Tanggal') || todayStr;
+        const summaryRaw = getField('SUMMARY') || getSection('SUMMARY', ['I\\.\\s*INDIKASI', '1\\.\\s*FAKTA', 'INDIKASI']);
+        const summary = summaryRaw.replace(/^_+|_+$/g, '').trim();
+
+        const indikasiRaw = getSection('I\\.\\s*INDIKASI|1\\.\\s*FAKTA\\s*-\\s*FAKTA|INDIKASI', ['II\\.\\s*ANALISA', '2\\.\\s*ANALISA', 'ANALISA']);
+        const analisaRaw = getSection('II\\.\\s*ANALISA|2\\.\\s*ANALISA|ANALISA', ['III\\.\\s*DAMPAK', '3\\.\\s*DAMPAK', 'DAMPAK']);
+        const dampakRaw = getSection('III\\.\\s*DAMPAK|3\\.\\s*DAMPAK|DAMPAK', ['IV\\.\\s*UPAYA', '4\\.\\s*UPAYA', 'UPAYA']);
+        const upayaRaw = getSection('IV\\.\\s*UPAYA(?:\\s+YANG\\s+SUDAH\\s+DILAKUKAN[^\\n]*)?|4\\.\\s*UPAYA(?:\\s+YANG\\s+SUDAH\\s+DILAKUKAN[^\\n]*)?|UPAYA', ['V\\.\\s*SARAN\\s+TINDAK', '5\\.\\s*SARAN\\s+TINDAK', 'SARAN\\s+TINDAK']);
+        const saranRaw = getSection('V\\.\\s*SARAN\\s+TINDAK|5\\.\\s*SARAN\\s+TINDAK|SARAN\\s+TINDAK', []);
+
+        const indObj = splitPoints(indikasiRaw || clean.slice(0, 800));
+        const anaObj = splitPoints(analisaRaw);
+        const damObj = splitPoints(dampakRaw);
+        const upaObj = splitPoints(upayaRaw);
+        const sarObj = splitPoints(saranRaw);
+
+        const defaultIntro = `Pada ${tanggal}, di Jakarta diperoleh informasi dari sumber terbuka terkait ${perihal}. Sehubungan dengan hal tersebut dapat dilaporkan sebagai berikut:`;
 
         return {
-          nomor: getField('Nomor') || 'LAPINT-   /DE-VI/XII/2026',
+          nomor: getField('Nomor') || `LAPINT-   /DE-VI/${romanMonth}/${new Date().getFullYear()}`,
           kepada: getField('Kepada') || 'Yth. Deputi-VI BIN',
           dari: getField('Dari') || 'Direktur-65',
           tembusan: getField('Tembusan') || 'Yth. Direktur-61',
-          hal: getField('Hal') || firstLine || String(fallbackTitle || 'Laporan Intelijen').replace(/\.(txt|md|doc|docx)$/i, ''),
-          nilai: getField('Nilai') || 'C-3',
-          isu: getField('1\\.\\s*ISU SIBER|ISU SIBER') || 'Ancaman Siber',
-          potensi: getField('2\\.\\s*POTENSI ANCAMAN|POTENSI ANCAMAN') || 'Kebocoran Data',
-          asal: getField('3\\.\\s*ASAL ANCAMAN|ASAL ANCAMAN') || 'Kerentanan Sistem',
-          summary,
-          indikasi: fakta || clean.slice(0, 700),
-          analisa: analisa || '- Judgement: Perlu analisa lanjutan berdasarkan perkembangan fakta.',
-          dampak: dampak || '- Dampak Teknis/Langsung: Potensi gangguan operasional atau layanan.',
-          upaya: upaya || '1. Pemantauan berkelanjutan oleh Deputi-VI BIN.\n2. Verifikasi dan analisis lintas sumber.\n3. Koordinasi dan pencatatan arsip.',
-          saran: saran || '- BSSN/Kementerian Terkait: Penguatan koordinasi dan mitigasi teknis.'
+          perihal,
+          tanggal,
+          summary: summary || `Diperoleh informasi terkait ${perihal} yang perlu menjadi perhatian kewaspadaan serta tindak lanjut mitigasi oleh instansi terkait di Indonesia.`,
+          indikasiIntro: indObj.intro && indObj.intro.length > 20 ? indObj.intro : defaultIntro,
+          indikasiPts: indObj.pts.length ? indObj.pts : (indObj.intro ? [indObj.intro] : ['Informasi awal terverifikasi dari sumber terbuka.']),
+          analisaPts: anaObj.pts.length ? anaObj.pts : (anaObj.intro ? [anaObj.intro] : ['Perlu analisa lanjutan sesuai perkembangan situasi.']),
+          dampakPts: damObj.pts.length ? damObj.pts : (damObj.intro ? [damObj.intro] : ['Berpotensi mengganggu operasional layanan dan kerahasiaan data.']),
+          upayaPts: upaObj.pts.length ? upaObj.pts : (upaObj.intro ? [upaObj.intro] : ['Meningkatkan kewaspadaan terhadap ancaman tersebut.']),
+          saranPts: sarObj.pts.length ? sarObj.pts : (sarObj.intro ? [sarObj.intro] : ['BSSN bersama CSIRT memperkuat koordinasi peringatan dini.'])
         };
       }
 
-      function formatSectionHtml(raw) {
-        return escapeHtml(raw).replace(/\n/g, '<br/>');
+      function buildWhatsAppReport(pData) {
+        const numList = (arr) => arr.map((pt, i) => `${i + 1}.\t${pt}`).join('\n');
+        return [
+          '*Kepada Yth :*',
+          '*1. BAPAK KABIN*',
+          '*2. BAPAK WAKABIN*',
+          '',
+          '*Tembusan \t: DEPUTI-IX*',
+          '*Dari \t\t: DEPUTI-VI*',
+          `*Tanggal\t: ${pData.tanggal}*`,
+          `*Perihal \t: ${pData.perihal}*`,
+          '',
+          '*SUMMARY*',
+          `_${pData.summary}_`,
+          '',
+          '*I. INDIKASI*',
+          pData.indikasiIntro,
+          numList(pData.indikasiPts),
+          '',
+          '*II. ANALISA*',
+          numList(pData.analisaPts),
+          '',
+          '*III. DAMPAK*',
+          numList(pData.dampakPts),
+          '',
+          '*IV. UPAYA*',
+          numList(pData.upayaPts),
+          '',
+          '*V. SARAN TINDAK*',
+          numList(pData.saranPts),
+          '',
+          '*DUMP*'
+        ].join('\n');
       }
 
       function sanitizeFilename(name, ext) {
@@ -2135,8 +2193,8 @@
           .replace(/[<>:"/\\|?*]+/g, ' ')
           .replace(/\s+/g, ' ')
           .trim()
-          .slice(0, 80) || 'dokumen';
-        return base + ext;
+          .slice(0, 80);
+        return (base || 'dokumen') + ext;
       }
 
       function triggerDownload(filename, content, mimeType) {
@@ -2145,26 +2203,23 @@
           const blob = new Blob([content], { type: mimeType });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
-          a.style.display = 'none';
           a.href = url;
           a.setAttribute('download', filename);
-          a.target = '_self';
+          a.style.display = 'none';
           document.body.appendChild(a);
           a.click();
           setTimeout(() => {
-            try { a.remove(); } catch (e) {}
             try { URL.revokeObjectURL(url); } catch (e) {}
-          }, 10000);
+            try { a.remove(); } catch (e) {}
+          }, 12000);
           ok = true;
         } catch (err) {
           ok = false;
         }
-
         if (!ok) {
           try {
             const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = 'data:' + mimeType + ',' + encodeURIComponent(content);
+            a.href = `data:${mimeType},${encodeURIComponent(content)}`;
             a.setAttribute('download', filename);
             document.body.appendChild(a);
             a.click();
@@ -2177,53 +2232,44 @@
         return ok;
       }
 
-      // --- Export Genuine Word (.docx) matching user uploaded DOCX format ---
+      // --- Export Genuine Word (.docx) PERSIS seperti contoh terbaru user (TANPA SUMMARY) ---
       async function downloadGenuineDocx(pData) {
         if (!window.docx) return false;
         const {
           Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
-          Header, Footer, AlignmentType, BorderStyle, WidthType, HeadingLevel
+          Header, Footer, AlignmentType, BorderStyle, WidthType
         } = window.docx;
 
         const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
         const noBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder, insideHorizontal: noBorder, insideVertical: noBorder };
         const cellBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
 
-        const makeParas = (text) => {
-          return String(text || '-').split(/\n+/).map(line => line.trim()).filter(Boolean).map(line =>
-            new Paragraph({
-              alignment: AlignmentType.JUSTIFIED,
-              spacing: { after: 100, line: 276 },
-              indent: { left: 360 },
-              children: [new TextRun({ text: line, font: 'Arial', size: 22 })]
-            })
-          );
-        };
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const makeLetterItems = (arr) => arr.map((pt, idx) => new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          spacing: { after: 90, line: 276 },
+          indent: { left: 960, hanging: 360 },
+          children: [
+            new TextRun({ text: `${letters[idx] || idx + 1}.\t`, font: 'Arial', size: 22 }),
+            new TextRun({ text: pt, font: 'Arial', size: 22 })
+          ]
+        }));
 
         const metaRow = (label, val) => new TableRow({
           children: [
-            new TableCell({
-              width: { size: 22, type: WidthType.PERCENTAGE },
-              borders: cellBorders,
-              children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: label, font: 'Arial', size: 22 })] })]
-            }),
-            new TableCell({
-              width: { size: 4, type: WidthType.PERCENTAGE },
-              borders: cellBorders,
-              children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: ':', font: 'Arial', size: 22 })] })]
-            }),
-            new TableCell({
-              width: { size: 74, type: WidthType.PERCENTAGE },
-              borders: cellBorders,
-              children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: String(val || '-'), font: 'Arial', size: 22 })] })]
-            })
+            new TableCell({ width: { size: 22, type: WidthType.PERCENTAGE }, borders: cellBorders, children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: label, font: 'Arial', size: 22 })] })] }),
+            new TableCell({ width: { size: 4, type: WidthType.PERCENTAGE }, borders: cellBorders, children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: ':', font: 'Arial', size: 22 })] })] }),
+            new TableCell({ width: { size: 74, type: WidthType.PERCENTAGE }, borders: cellBorders, children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: String(val || '-'), font: 'Arial', size: 22 })] })] })
           ]
         });
 
         const secTitle = (roman, title) => new Paragraph({
           alignment: AlignmentType.JUSTIFIED,
           spacing: { before: 180, after: 80 },
-          children: [new TextRun({ text: `${roman}  ${title}`, bold: true, font: 'Arial', size: 22 })]
+          indent: { left: 420, hanging: 420 },
+          children: [
+            new TextRun({ text: `${roman}\t${title}`, bold: true, font: 'Arial', size: 22 })
+          ]
         });
 
         const doc = new Document({
@@ -2236,72 +2282,77 @@
             },
             headers: {
               default: new Header({
-                children: [new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  children: [new TextRun({ text: 'RAHASIA', font: 'Arial', size: 20 })]
-                })]
+                children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'RAHASIA', font: 'Arial', size: 20 })] })]
               })
             },
             footers: {
               default: new Footer({
-                children: [new Paragraph({
-                  alignment: AlignmentType.CENTER,
-                  children: [new TextRun({ text: 'RAHASIA', font: 'Arial', size: 20 })]
-                })]
+                children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'RAHASIA', font: 'Arial', size: 20 })] })]
               })
             },
             children: [
-              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: [new TextRun({ text: 'BADAN INTELIJEN NEGARA', bold: true, font: 'Arial', size: 22 })] }),
-              new Paragraph({
-                alignment: AlignmentType.CENTER,
-                spacing: { after: 280 },
-                border: { bottom: { color: '000000', space: 4, style: BorderStyle.SINGLE, size: 6 } },
-                children: [new TextRun({ text: 'DEPUTI-VI', bold: true, font: 'Arial', size: 22 })]
+              new Table({
+                width: { size: 42, type: WidthType.PERCENTAGE },
+                borders: noBorders,
+                rows: [new TableRow({
+                  children: [new TableCell({
+                    borders: { top: noBorder, left: noBorder, right: noBorder, bottom: { style: BorderStyle.SINGLE, size: 6, color: '000000' } },
+                    children: [
+                      new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: [new TextRun({ text: 'BADAN INTELIJEN NEGARA', bold: true, font: 'Arial', size: 22 })] }),
+                      new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 40 }, children: [new TextRun({ text: 'DEPUTI-VI', bold: true, font: 'Arial', size: 22 })] })
+                    ]
+                  })]
+                })]
               }),
-              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, children: [new TextRun({ text: 'LAPORAN INTELIJEN', bold: true, font: 'Arial', size: 22 })] }),
+              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 280, after: 20 }, children: [new TextRun({ text: 'LAPORAN INTELIJEN', bold: true, underline: {}, font: 'Arial', size: 22 })] }),
               new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 240 }, children: [new TextRun({ text: `Nomor   : ${pData.nomor}`, font: 'Arial', size: 22 })] }),
               new Table({
-                width: { size: 92, type: WidthType.PERCENTAGE },
+                width: { size: 84, type: WidthType.PERCENTAGE },
                 alignment: AlignmentType.CENTER,
                 borders: noBorders,
                 rows: [
                   metaRow('Kepada', pData.kepada),
                   metaRow('Dari', pData.dari),
                   metaRow('Tembusan', pData.tembusan),
-                  metaRow('Hal', pData.hal),
-                  metaRow('Nilai', pData.nilai)
+                  metaRow('Perihal', pData.perihal),
+                  metaRow('Tanggal', pData.tanggal)
                 ]
               }),
               new Paragraph({
-                spacing: { before: 120, after: 120 },
+                spacing: { before: 140, after: 120 },
                 border: { bottom: { color: '000000', space: 1, style: BorderStyle.SINGLE, size: 12 } },
                 children: [new TextRun({ text: '' })]
               }),
-              ...(pData.summary ? [secTitle('', 'SUMMARY'), ...makeParas(pData.summary)] : []),
-              secTitle('1.', 'FAKTA - FAKTA'),
-              ...makeParas(pData.indikasi),
-              secTitle('2.', 'ANALISA'),
-              ...makeParas(pData.analisa),
-              secTitle('3.', 'DAMPAK'),
-              ...makeParas(pData.dampak),
-              secTitle('4.', 'UPAYA YANG SUDAH DILAKUKAN BADAN INTELIJEN NEGARA'),
-              ...makeParas(pData.upaya),
-              secTitle('5.', 'SARAN TINDAK'),
-              ...makeParas(pData.saran),
+              secTitle('I.', 'INDIKASI'),
               new Paragraph({
                 alignment: AlignmentType.JUSTIFIED,
-                spacing: { before: 260, after: 200 },
-                indent: { left: 360 },
+                spacing: { after: 100, line: 276 },
+                indent: { left: 420 },
+                children: [new TextRun({ text: pData.indikasiIntro, font: 'Arial', size: 22 })]
+              }),
+              ...makeLetterItems(pData.indikasiPts),
+              secTitle('II.', 'ANALISA'),
+              ...makeLetterItems(pData.analisaPts),
+              secTitle('III.', 'DAMPAK'),
+              ...makeLetterItems(pData.dampakPts),
+              secTitle('IV.', 'UPAYA'),
+              ...makeLetterItems(pData.upayaPts),
+              secTitle('V.', 'SARAN TINDAK'),
+              ...makeLetterItems(pData.saranPts),
+              new Paragraph({
+                alignment: AlignmentType.JUSTIFIED,
+                spacing: { before: 240, after: 180 },
+                indent: { left: 420 },
                 children: [new TextRun({ text: 'Demikian mohon menjadi periksa dan petunjuk lebih lanjut.', font: 'Arial', size: 22 })]
               }),
               new Paragraph({
-                spacing: { before: 60, after: 160 },
+                spacing: { before: 40, after: 160 },
                 border: { bottom: { color: '000000', space: 1, style: BorderStyle.SINGLE, size: 12 } },
                 children: [new TextRun({ text: '' })]
               }),
               new Paragraph({
                 alignment: AlignmentType.RIGHT,
-                spacing: { before: 120, after: 0 },
+                spacing: { before: 100, after: 0 },
                 indent: { right: 480 },
                 children: [new TextRun({ text: 'Autentikasi :', font: 'Arial', size: 22 })]
               })
@@ -2310,7 +2361,7 @@
         });
 
         const blob = await Packer.toBlob(doc);
-        const fileName = sanitizeFilename(`D VI - LAPINTEL ${pData.hal}`, '.docx');
+        const fileName = sanitizeFilename(`D VI - Lapintel ${pData.perihal}`, '.docx');
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -2333,86 +2384,71 @@
         try {
           const docxName = await downloadGenuineDocx(pData);
           if (docxName) {
-            showToast(`Berhasil mengunduh ${docxName} (format Word asli .docx)!`);
+            showToast(`Berhasil mengunduh ${docxName} (Word asli .docx, tanpa SUMMARY)!`);
             return;
           }
         } catch (err) {
           console.warn('Fallback ke .doc:', err);
         }
-        // Fallback .doc jika CDN docx belum termuat
-
-        const docHtml = `
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head>
-<meta charset="utf-8" />
-<title>${escapeHtml(pData.hal)}</title>
-<style>
-  @page { size: A4; margin: 2cm 2.2cm; }
-  body { font-family: Arial, sans-serif; font-size: 11pt; line-height: 1.45; color: #000; }
-  .cls { text-align: center; letter-spacing: 1px; margin: 4px 0 12px 0; }
-  .kop { width: 240px; text-align: center; font-weight: bold; border-bottom: 1.5px solid #000; padding-bottom: 4px; margin-bottom: 18px; }
-  .title { text-align: center; font-weight: bold; text-decoration: underline; margin-top: 12px; }
-  .nomor { text-align: center; margin-bottom: 18px; }
-  table.meta { margin: 0 auto 14px auto; border-collapse: collapse; width: 78%; }
-  table.meta td { padding: 2px 6px; vertical-align: top; }
-  hr.rule { border: none; border-top: 1.5px solid #000; margin: 12px 0 16px 0; }
-  h3 { font-size: 11pt; font-weight: bold; margin: 14px 0 6px 0; }
-  .sec { margin-left: 24px; text-align: justify; }
-  .closing { margin: 20px 0 18px 24px; }
-  .auth { text-align: right; margin-top: 14px; padding-right: 40px; }
-</style>
-</head>
-<body>
-  <div class="cls">RAHASIA</div>
-  <div class="kop">BADAN INTELIJEN NEGARA<br/>DEPUTI-VI</div>
-  <div class="title">LAPORAN INTELIJEN</div>
-  <div class="nomor">Nomor : ${escapeHtml(pData.nomor)}</div>
-  <table class="meta">
-    <tr><td width="110">Kepada</td><td width="12">:</td><td>${escapeHtml(pData.kepada)}</td></tr>
-    <tr><td>Dari</td><td>:</td><td>${escapeHtml(pData.dari)}</td></tr>
-    <tr><td>Tembusan</td><td>:</td><td>${escapeHtml(pData.tembusan)}</td></tr>
-    <tr><td>Hal</td><td>:</td><td>${escapeHtml(pData.hal)}</td></tr>
-    <tr><td>Nilai</td><td>:</td><td>${escapeHtml(pData.nilai)}</td></tr>
-  </table>
-  <hr class="rule" />
-  ${pData.summary ? `<h3>SUMMARY</h3><div class="sec">${formatSectionHtml(pData.summary)}</div>` : ''}
-  <h3>1. FAKTA - FAKTA</h3>
-  <div class="sec">${formatSectionHtml(pData.indikasi)}</div>
-  <h3>2. ANALISA</h3>
-  <div class="sec">${formatSectionHtml(pData.analisa)}</div>
-  <h3>3. DAMPAK</h3>
-  <div class="sec">${formatSectionHtml(pData.dampak)}</div>
-  <h3>4. UPAYA YANG SUDAH DILAKUKAN BADAN INTELIJEN NEGARA</h3>
-  <div class="sec">${formatSectionHtml(pData.upaya)}</div>
-  <h3>5. SARAN TINDAK</h3>
-  <div class="sec">${formatSectionHtml(pData.saran)}</div>
-  <div class="closing">Demikian mohon menjadi periksa dan petunjuk lebih lanjut.</div>
-  <hr class="rule" />
-  <div class="auth">Autentikasi :</div>
-  <div class="cls" style="margin-top: 40px;">RAHASIA</div>
-</body>
-</html>`;
-        const fileName = sanitizeFilename(`D VI - LAPINTEL ${pData.hal}`, '.doc');
-        const ok = triggerDownload(fileName, '\ufeff' + docHtml, 'application/msword;charset=utf-8');
-        showToast(ok ? `Mengunduh ${fileName}` : 'Browser memblokir unduhan—gunakan tombol Unduh dari web Cloudflare');
+        const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const olHtml = (arr) => arr.map((pt, i) => `<p style="margin:4px 0 4px 36px;text-align:justify;">${letters[i] || i+1}. &nbsp;${escapeHtml(pt)}</p>`).join('');
+        const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:A4;margin:2cm 2.5cm 1.5cm 3cm}body{font-family:Arial,sans-serif;font-size:11pt;line-height:1.45}</style></head><body><p style="text-align:center">RAHASIA</p><div style="width:230px;text-align:center;font-weight:bold;border-bottom:1px solid #000">BADAN INTELIJEN NEGARA<br>DEPUTI-VI</div><p style="text-align:center;font-weight:bold;text-decoration:underline;margin-top:18px">LAPORAN INTELIJEN</p><p style="text-align:center">Nomor : ${escapeHtml(pData.nomor)}</p><table style="margin:0 auto;border-collapse:collapse;width:82%"><tr><td width="100">Kepada</td><td width="12">:</td><td>${escapeHtml(pData.kepada)}</td></tr><tr><td>Dari</td><td>:</td><td>${escapeHtml(pData.dari)}</td></tr><tr><td>Tembusan</td><td>:</td><td>${escapeHtml(pData.tembusan)}</td></tr><tr><td>Perihal</td><td>:</td><td>${escapeHtml(pData.perihal)}</td></tr><tr><td>Tanggal</td><td>:</td><td>${escapeHtml(pData.tanggal)}</td></tr></table><hr><h4>I. &nbsp;INDIKASI</h4><p style="margin-left:20px;text-align:justify">${escapeHtml(pData.indikasiIntro)}</p>${olHtml(pData.indikasiPts)}<h4>II. &nbsp;ANALISA</h4>${olHtml(pData.analisaPts)}<h4>III. &nbsp;DAMPAK</h4>${olHtml(pData.dampakPts)}<h4>IV. &nbsp;UPAYA</h4>${olHtml(pData.upayaPts)}<h4>V. &nbsp;SARAN TINDAK</h4>${olHtml(pData.saranPts)}<p style="margin-top:20px">Demikian mohon menjadi periksa dan petunjuk lebih lanjut.</p><hr><p style="text-align:right;margin-right:30px">Autentikasi :</p><p style="text-align:center;margin-top:32px">RAHASIA</p></body></html>`;
+        const fileName = sanitizeFilename(`D VI - Lapintel ${pData.perihal}`, '.doc');
+        triggerDownload(fileName, '\ufeff' + docHtml, 'application/msword;charset=utf-8');
+        showToast(`Mengunduh ${fileName} (fallback .doc)`);
       });
 
-      // --- Infografis 1 Halaman Modal & Print PDF ---
+      // --- Salin Laporan WhatsApp Siap Copy (DENGAN SUMMARY & *DUMP*) ---
+      document.getElementById('btnCopyWaReport').addEventListener('click', async () => {
+        saveCurrentDocFromInputs();
+        const cur = docs.find(d => d.id === activeDocId);
+        if (!cur) return;
+        const pData = parseLapintel(cur.content, cur.title);
+        const waText = buildWhatsAppReport(pData);
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(waText);
+          copied = true;
+        } catch (e) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = waText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            copied = document.execCommand('copy');
+            ta.remove();
+          } catch (e2) {}
+        }
+        showToast(copied ? 'Laporan WhatsApp (dengan SUMMARY & *DUMP*) disalin! Tinggal paste di WA.' : 'Gagal menyalin—gunakan tombol Kirim ke WA.');
+      });
+
+      // --- Infografis 1 Halaman 5 Kolom Modal & Direct PDF ---
       const infoModal = document.getElementById('infografisModal');
+      function renderInfoCards(containerId, pts, badgeColor) {
+        const el = document.getElementById(containerId);
+        el.innerHTML = pts.slice(0, 4).map((pt, i) => `
+          <div class="bg-white rounded-md p-2 border border-slate-200 shadow-sm flex items-start gap-1.5">
+            <span class="w-4 h-4 rounded-full ${badgeColor} text-white text-[9px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+            <div class="text-[9.5px] leading-snug text-slate-800">${escapeHtml(pt)}</div>
+          </div>
+        `).join('');
+      }
+
       document.getElementById('btnOpenInfografis').addEventListener('click', () => {
         saveCurrentDocFromInputs();
         const cur = docs.find(d => d.id === activeDocId);
         if (!cur) return;
         const pData = parseLapintel(cur.content, cur.title);
-        document.getElementById('infoTitle').textContent = pData.hal.toUpperCase();
-        document.getElementById('infoIsu').textContent = pData.isu;
-        document.getElementById('infoPotensi').textContent = pData.potensi;
-        document.getElementById('infoAsal').textContent = pData.asal;
-        document.getElementById('infoIndikasi').textContent = pData.indikasi;
-        document.getElementById('infoAnalisa').textContent = pData.analisa;
-        document.getElementById('infoDampak').textContent = pData.dampak;
-        document.getElementById('infoUpaya').textContent = pData.upaya;
-        document.getElementById('infoSaran').textContent = pData.saran;
+        document.getElementById('infoTitle').textContent = pData.perihal.toUpperCase();
+        document.getElementById('infoSubtitle').textContent = pData.summary;
+        document.getElementById('infoDateBadge').textContent = pData.tanggal;
+        renderInfoCards('infoIndikasi', pData.indikasiPts, 'bg-[#1d4ed8]');
+        renderInfoCards('infoAnalisa', pData.analisaPts, 'bg-[#15803d]');
+        renderInfoCards('infoDampak', pData.dampakPts, 'bg-[#c2410c]');
+        renderInfoCards('infoUpaya', pData.upayaPts, 'bg-[#0f766e]');
+        renderInfoCards('infoSaran', pData.saranPts, 'bg-[#6d28d9]');
         infoModal.classList.remove('hidden');
       });
       document.getElementById('btnCloseInfografis').addEventListener('click', () => infoModal.classList.add('hidden'));
@@ -2429,20 +2465,13 @@
         btn.disabled = true;
         btn.textContent = 'Membuat PDF...';
         try {
-          const canvas = await window.html2canvas(sheet, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: '#1b2638',
-            logging: false
-          });
+          const canvas = await window.html2canvas(sheet, { scale: 2, useCORS: true, backgroundColor: '#0b1f44', logging: false });
           const imgData = canvas.toDataURL('image/png');
           const { jsPDF } = window.jspdf;
           const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-          const pageW = pdf.internal.pageSize.getWidth();
-          const pageH = pdf.internal.pageSize.getHeight();
-          pdf.addImage(imgData, 'PNG', 0, 0, pageW, pageH);
+          pdf.addImage(imgData, 'PNG', 0, 0, pdf.internal.pageSize.getWidth(), pdf.internal.pageSize.getHeight());
           const rawTitle = (document.getElementById('infoTitle').textContent || 'LAPORAN INTELIJEN').trim();
-          const pdfName = sanitizeFilename(`D VI - INFOGRAFIS ${rawTitle}`, '.pdf');
+          const pdfName = sanitizeFilename(`D VI - Infografis ${rawTitle}`, '.pdf');
           pdf.save(pdfName);
           showToast(`Berhasil mengunduh ${pdfName}!`);
         } catch (err) {
@@ -2461,7 +2490,7 @@
         const ext = cur.title.toLowerCase().endsWith('.md') ? '.md' : '.txt';
         const fileName = sanitizeFilename(cur.title, ext);
         const ok = triggerDownload(fileName, '\ufeff' + cur.content, 'text/plain;charset=utf-8');
-        showToast(ok ? `Mengunduh ${fileName}` : 'Browser memblokir unduhan—gunakan tombol Unduh dari web Cloudflare');
+        showToast(ok ? `Mengunduh ${fileName}` : 'Browser memblokir unduhan—gunakan tombol Salin Semua Teks');
       });
 
       document.getElementById('btnCopyDoc').addEventListener('click', async () => {
