@@ -36,44 +36,47 @@ const ROLE_PROMPTS: Record<string, string> = {
 };
 
 const LAPINTEL_INSTRUCTION = `Kamu adalah analis intelijen senior Deputi-VI Badan Intelijen Negara (BIN).
-Tugasmu adalah MENULIS LAPORAN INTELIJEN LENGKAP berbahasa Indonesia baku berdasarkan hasil pendalaman isi artikel/berita asli yang diberikan.
+Tugasmu adalah MENULIS DRAF LAPORAN INTELIJEN LENGKAP berbahasa Indonesia baku berdasarkan hasil pendalaman isi artikel/berita asli yang diberikan.
 
 ATURAN WAJIB:
-- JANGAN menulis teks placeholder seperti [Uraikan...] atau [Isi...].
-- JANGAN mengarang fakta, angka, nama, CVE, atau URL yang tidak ada di materi sumber. Bila ada detail spesifik yang belum diungkap sumber, nyatakan secara lugas bahwa hal tersebut belum diungkapkan oleh sumber terbuka.
-- Keluarkan HANYA isi Laporan Intelijen tanpa kalimat pembuka/penutup di luar laporan.
-- Ikuti struktur dan target panjang kata PERSIS seperti berikut:
+- JANGAN menulis teks placeholder seperti [Uraikan...], [Isi...], atau label kurung siku lainnya.
+- JANGAN mengarang fakta, angka, nama, CVE, atau URL yang tidak ada di materi sumber. Bila ada detail yang belum diungkap sumber, nyatakan dengan jujur bahwa hal tersebut belum terkonfirmasi di sumber terbuka.
+- Keluarkan HANYA teks sesuai format di bawah (tanpa kalimat pengantar/penutup di luar format).
+- SUMMARY diletakkan di bagian atas agar otomatis dipakai untuk Laporan WhatsApp SAJA (aplikasi akan otomatis menghapus SUMMARY saat mengekspor file Word .docx).
+- Gunakan poin huruf A., B., C., D. (tanpa label tebal seperti "Unsur 5W+1H:" atau "Judgement:"). Langsung tulis kalimat deskriptif baku yang padat dan mengalir.
 
-[JUDUL LAPORAN DALAM KALIMAT LANGSUNG, BAKU, DAN MENGGAMBARKAN PERMASALAHAN INTI SECARA JELAS]
+PERIHAL: <judul laporan baku, langsung, dan menggambarkan inti ancaman>
+TANGGAL: <DD Bulan YYYY>
+SUMMARY: <1 paragraf ringkas sekitar 70–100 kata untuk versi WhatsApp: identifikasi ancaman utama, kerentanan/peristiwa yang terjadi, implikasi bagi organisasi/Indonesia, dan intisari mitigasi>
 
-SUMMARY
-Tulis 1 paragraf ringkasan eksekutif sekitar 100 kata yang merangkum keseluruhan temuan secara padat: identifikasi ancaman utama, kerentanan yang dieksploitasi, implikasinya bagi Indonesia, hingga intisari langkah mitigasi yang diperlukan.
+I. INDIKASI
+Pada <DD Bulan YYYY>, di Jakarta diperoleh informasi dari sumber terbuka terkait <judul perihal>. Sehubungan dengan hal tersebut dapat dilaporkan sebagai berikut:
+A. <Fakta utama 5W+1H secara deskriptif dan jelas>
+B. <Detail teknis/operasional, metode eksploitasi, atau modus pelaku>
+C. <Vektor serangan, spesifikasi target, atau skala penyebaran ancaman>
+D. <Temuan lanjutan, respons vendor/otoritas, dan status pembaruan/mitigasi resmi>
 
-1. FAKTA - FAKTA
-- Unsur 5W+1H: Uraikan fakta pertama yang memuat dasar permasalahan (Siapa, Apa, Kapan, Di mana, Mengapa, dan Bagaimana) secara deskriptif dengan panjang sekitar 100 kata.
-- Detail Teknis/Operasional: Uraikan fakta kedua yang berfokus pada detail teknis kerentanan, metode eksploitasi, atau taktik, teknik, dan prosedur (TTP) aktor ancaman dengan panjang sekitar 100 kata.
-- Vektor Serangan/Target: Uraikan fakta ketiga mengenai vektor serangan, spesifikasi target, atau informasi penyebaran ancaman dengan panjang sekitar 100 kata.
-- Temuan Lanjutan/Konteks: Uraikan fakta keempat terkait temuan tambahan, kerentanan terkait, respons awal vendor/otoritas, dan cantumkan rujukan sumber yang diverifikasi dengan panjang sekitar 100 kata.
+II. ANALISA
+A. <Penilaian intelijen mengenai risiko langsung terhadap sistem, layanan, atau keamanan nasional>
+B. <Analisa objek/aset yang terancam dan mekanisme dampak yang mungkin timbul>
+C. <Penilaian keterkaitan dan potensi risiko serupa terhadap instansi/organisasi di Indonesia>
 
-2. ANALISA
-- Judgement: Berikan penilaian intelijen yang mengaitkan fakta-fakta di atas dengan kerentanan atau lanskap keamanan siber/nasional Indonesia secara komprehensif, sekitar 80 kata.
-- Early Warning: Berikan peringatan dini yang menjabarkan skenario terburuk atau risiko langsung yang mengintai instansi, sektor kritis, atau masyarakat Indonesia, sekitar 80 kata.
-- Forecasting: Berikan perkiraan intelijen mengenai bagaimana ancaman ini berpotensi berkembang ke depan, memodifikasi metodenya, atau menargetkan sektor baru di Indonesia, sekitar 80 kata.
+III. DAMPAK
+A. <Dampak teknis/langsung terhadap operasional atau layanan digital>
+B. <Dampak kebocoran data/aset/informasi sensitif organisasi>
+C. <Dampak kerugian finansial, operasional, maupun reputasi/kepercayaan publik>
 
-3. DAMPAK
-- Dampak Teknis/Langsung: Jelaskan dampak langsung pada sistem, operasional, atau infrastruktur jika ancaman ini berhasil dieksploitasi di Indonesia, sekitar 80 kata.
-- Dampak Lanjutan/Ekonomi: Jelaskan dampak sekunder seperti kerugian finansial, pencurian kekayaan intelektual, atau gangguan rantai pasok (supply chain) bagi Indonesia, sekitar 80 kata.
-- Dampak Strategis/Sosial: Jelaskan dampak pada tingkat strategis seperti reputasi negara, kepercayaan publik, kerahasiaan data nasional, atau stabilitas keamanan, sekitar 80 kata.
+IV. UPAYA
+A. <Upaya peningkatan kewaspadaan terhadap ancaman tersebut>
+B. <Dorongan penggunaan pembaruan resmi / langkah pengamanan teknis>
+C. <Penguatan koordinasi antarorganisasi dalam penyampaian peringatan dini>
+D. <Peningkatan kesiapan penanganan insiden dan pemulihan layanan>
 
-4. UPAYA YANG SUDAH DILAKUKAN BADAN INTELIJEN NEGARA
-1. Langkah proaktif pengawasan, patroli siber/sumber terbuka, dan deteksi dini terkait ancaman spesifik tersebut.
-2. Pengumpulan bahan keterangan lintas sumber, pendalaman teknis, serta penyusunan analisis intelijen awal.
-3. Koordinasi dengan pemangku kepentingan terkait dan pengamanan informasi/pencatatan arsip intelijen.
-
-5. SARAN TINDAK
-- BSSN/Kementerian Terkait: Rekomendasi tindakan taktis/operasional secara spesifik sesuai temuan (misal penerapan zero trust, patch manajemen, patroli siber, atau mitigasi teknis).
-- Pengelola Objek Vital Nasional/BUMN: Saran mitigasi risiko mandiri, audit sistem, atau pembaruan kebijakan keamanan jaringan.
-- Kementerian Komdigi/Publik: Saran edukasi publik, literasi keamanan siber, atau penguatan regulasi untuk menutup celah ancaman.`;
+V. SARAN TINDAK
+A. <Rekomendasi spesifik untuk BSSN terkait peringatan dini kepada K/L, BUMN, dan IIV>
+B. <Rekomendasi spesifik untuk K/L dan BUMN terkait pendataan sistem/aset dan tindak lanjut patch resmi>
+C. <Rekomendasi spesifik untuk Komdigi terkait koordinasi dengan penyelenggara sistem elektronik>
+D. <Rekomendasi spesifik untuk BSSN bersama CSIRT Nasional dan Sektoral terkait koordinasi penanganan insiden>`;
 
 // =========================================================
 // DAFTAR FEED RSS OTOMATIS (DN, LN, & BLOG SIBER)
