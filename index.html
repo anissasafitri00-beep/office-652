@@ -2753,68 +2753,69 @@
             });
           }
 
-          card.querySelector('.btn-make-lapintel').addEventListener('click', () => {
+          card.querySelector('.btn-make-lapintel').addEventListener('click', async (ev) => {
             if (item.sources.length < 3) {
               showToast('Minimal 3 sumber berbeda sebelum dibuat LAPINTEL!');
               return;
             }
+            const btn = ev.currentTarget;
+            const origText = btn.textContent;
             const analyst = agents.find(a => a.id === item.assignedTo) || agents[3];
-            const d = new Date();
-            const roman = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][d.getMonth()];
-            const srcLines = item.sources.map((sr, idx) => `${idx + 1}. ${sr}`).join('\n');
+            btn.disabled = true;
+            btn.textContent = 'Mendalami berita...';
+            btn.className = 'btn-make-lapintel px-2 py-1 rounded text-[10px] font-semibold shrink-0 bg-amber-500 text-white cursor-wait';
 
-            const draft = `${item.title.toUpperCase()}
+            assignTask(analyst.id, `Mendalami ${item.sources.length} sumber & menyusun LAPINTEL: ${item.title}`, 'Tinggi', true);
+            showToast(`${analyst.name} sedang membaca isi ${item.sources.length} berita asli & menyusun laporan lengkap...`);
 
-SUMMARY
-Pada ${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, teridentifikasi isu terkait ${item.title} dalam kategori ${item.category} (${item.scope || 'Dalam Negeri'}). Hasil patroli ${item.scout} menghimpun ${item.sources.length} sumber terbuka terverifikasi yang mengindikasikan adanya potensi risiko terhadap stabilitas keamanan nasional, infrastruktur kritis, atau ekonomi Indonesia. Laporan ini merangkum fakta utama, analisis intelijen, proyeksi dampak, upaya yang sedang berjalan di lingkungan Badan Intelijen Negara (BIN), serta rekomendasi mitigasi lintas instansi yang diperlukan segera. (Target ~100 kata — klik Format LAPINTEL untuk dilengkapi AI).
+            try {
+              const res = await fetch('/api/generate-lapintel', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  title: item.title,
+                  category: item.category,
+                  scope: item.scope || 'Dalam Negeri',
+                  scout: item.scout || 'Wawa',
+                  analystName: analyst.name,
+                  sources: item.sources
+                })
+              });
+              const ct = res.headers.get('content-type') || '';
+              if (!res.ok || !ct.includes('application/json')) {
+                throw new Error('Endpoint /api/generate-lapintel belum aktif — pastikan src/server.ts terbaru sudah di-commit ke GitHub.');
+              }
+              const data = await res.json();
+              if (!data.ok || !data.report) {
+                throw new Error(data.error || 'AI gagal menyusun laporan.');
+              }
 
-1. FAKTA - FAKTA
-- Unsur 5W+1H: Pada ${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, ${item.scout} menemukan pemberitaan terkait ${item.title} dari ${item.sources.length} sumber berbeda. [Uraikan Siapa, Apa, Kapan, Di mana, Mengapa, dan Bagaimana ~100 kata]
-- Detail Teknis/Operasional: [Uraikan detail teknis kerentanan, metode eksploitasi, atau TTP aktor ancaman ~100 kata]
-- Vektor Serangan/Target: [Uraikan vektor serangan, spesifikasi target, atau penyebaran ancaman ~100 kata]
-- Temuan Lanjutan/Konteks: Sumber verifikasi terlampir sebagai berikut:
-${srcLines}
+              const newDoc = {
+                id: docSeq++,
+                title: `LAPINTEL - ${item.title.slice(0, 32)}.txt`,
+                content: data.report,
+                updatedBy: `${analyst.name} (${data.provider || 'AI'})`
+              };
+              docs.unshift(newDoc);
+              activeDocId = newDoc.id;
+              item.status = `Selesai • ${data.provider || 'AI'} (${data.readCount ?? 0}/${data.totalUrls ?? 0} link dibaca)`;
 
-2. ANALISA
-- Judgement: Keterkaitan langsung isu ${item.title} dengan kategori ancaman ${item.category} terhadap kerentanan lanskap keamanan Indonesia. [Analisa ${analyst.name}, target ~80 kata]
-- Early Warning: [Skenario terburuk dan risiko langsung bagi instansi, sektor kritis, atau masyarakat Indonesia ~80 kata]
-- Forecasting: [Perkiraan perkembangan ancaman ke depan, modifikasi metode, atau sektor baru yang berpotensi ditargetkan ~80 kata]
+              assignTask('paul', `Arsipkan LAPINTEL: ${item.title}`, 'Normal', true);
+              assignTask('dwi', `Catat & reminder LAPINTEL: ${item.title}`, 'Normal', true);
+              assignTask('ainin', `Review & kirim WA: ${item.title}`, 'Tinggi', true);
 
-3. DAMPAK
-- Dampak Teknis/Langsung: [Dampak langsung pada sistem, operasional, atau infrastruktur jika ancaman berhasil dieksploitasi ~80 kata]
-- Dampak Lanjutan/Ekonomi: [Kerugian finansial, kebocoran data/IP, atau gangguan rantai pasok ~80 kata]
-- Dampak Strategis/Sosial: [Dampak terhadap reputasi negara, kepercayaan publik, atau stabilitas keamanan nasional ~80 kata]
-
-4. UPAYA YANG SUDAH DILAKUKAN BADAN INTELIJEN NEGARA
-1. Melaksanakan patroli sumber terbuka dan pemantauan berkelanjutan oleh tim patroli terhadap perkembangan isu ${item.title}.
-2. Melakukan verifikasi silang minimal 3 sumber berita berbeda serta penyusunan analisis intelijen awal oleh ${analyst.name}.
-3. Mencatat dokumen ke dalam arsip terpadu (Paul & Dwi) serta menyiapkan koordinasi dan pelaporan final melalui Ainin.
-
-5. SARAN TINDAK
-- BSSN/Kementerian Terkait: [Rekomendasi tindakan taktis/operasional spesifik, misal penerapan zero trust, patroli siber, dan mitigasi teknis]
-- Pengelola Objek Vital Nasional/BUMN: [Saran mitigasi risiko mandiri, audit sistem, dan pembaruan kebijakan keamanan jaringan]
-- Kementerian Komdigi/Publik: [Saran edukasi publik, literasi keamanan siber, atau penguatan regulasi]`;
-
-            const newDoc = {
-              id: docSeq++,
-              title: `LAPINTEL - ${item.title.slice(0, 32)}.txt`,
-              content: draft,
-              updatedBy: analyst.name
-            };
-            docs.unshift(newDoc);
-            activeDocId = newDoc.id;
-            item.status = `Dikerjakan ${analyst.name}`;
-
-            assignTask(analyst.id, `Buat LAPINTEL: ${item.title}`, 'Tinggi', true);
-            assignTask('paul', `Arsipkan LAPINTEL: ${item.title}`, 'Normal', true);
-            assignTask('dwi', `Catat & reminder LAPINTEL: ${item.title}`, 'Normal', true);
-            assignTask('ainin', `Review & kirim WA: ${item.title}`, 'Tinggi', true);
-
-            renderIssues();
-            renderDocs();
-            switchToDocsTab();
-            selectAgent(analyst.id);
-            showToast(`Isu dilempar ke ${analyst.name} → draf LAPINTEL siap di tab Dok!`);
+              renderIssues();
+              renderDocs();
+              switchToDocsTab();
+              selectAgent(analyst.id);
+              showToast(`Laporan lengkap selesai (${data.provider || 'AI'}, ${data.readCount ?? 0}/${data.totalUrls ?? 0} artikel dibaca)! Siap unduh .docx / .pdf.`);
+            } catch (err) {
+              showToast(`Gagal membuat laporan otomatis: ${err.message || err}`);
+            } finally {
+              btn.disabled = false;
+              btn.textContent = origText;
+              btn.className = 'btn-make-lapintel px-2 py-1 rounded text-[10px] font-semibold shrink-0 bg-slate-900 hover:bg-slate-800 text-white';
+            }
           });
 
           list.appendChild(card);
