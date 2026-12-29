@@ -82,6 +82,9 @@
       }
     }
   </style>
+  <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body class="h-screen w-screen flex flex-col select-none">
 
@@ -300,7 +303,7 @@
           <!-- Actions: Export Word, Infografis PDF, TXT & WhatsApp -->
           <div class="grid grid-cols-2 gap-1.5 pt-1 shrink-0">
             <button id="btnDownloadWord" type="button" class="py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-semibold">
-              Unduh Word (.doc)
+              Unduh Word (.docx)
             </button>
             <button id="btnOpenInfografis" type="button" class="py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-[11px] font-semibold">
               Infografis (PDF)
@@ -373,8 +376,11 @@
         <div class="text-[11px] text-slate-500">Klik langsung kotak mana pun untuk mengedit teks sebelum cetak/simpan PDF</div>
       </div>
       <div class="flex items-center gap-2">
-        <button id="btnPrintInfografis" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold">
-          Print / Simpan PDF
+        <button id="btnDownloadPdfInfo" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+          Unduh PDF (.pdf)
+        </button>
+        <button id="btnPrintInfografis" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold">
+          Print
         </button>
         <button id="btnCloseInfografis" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">
           Tutup
@@ -2083,27 +2089,39 @@
           return m ? m[1].trim() : '';
         };
         const getSection = (header, nextHeaders) => {
-          const nextPattern = nextHeaders.length ? `(?=${nextHeaders.join('|')}|Demikian mohon|Autentikasi|RAHASIA\\s*$)` : '(?=Demikian mohon|Autentikasi|$)';
-          const re = new RegExp(`(?:^|\\n)\\s*${header}\\s*\\n([\\s\\S]*?)${nextPattern}`, 'i');
+          const nextPattern = nextHeaders.length
+            ? `(?=(?:^|\\n)\\s*(?:${nextHeaders.join('|')})|Demikian mohon|Autentikasi|RAHASIA\\s*$)`
+            : '(?=Demikian mohon|Autentikasi|$)';
+          const re = new RegExp(`(?:^|\\n)\\s*(?:${header})\\s*\\n([\\s\\S]*?)${nextPattern}`, 'i');
           const m = clean.match(re);
           return m ? m[1].trim() : '';
         };
+
+        const firstLine = clean.split(/\n+/).map(l => l.trim()).find(l => l && !/^(RAHASIA|BADAN INTELIJEN|DEPUTI-VI|LAPORAN INTELIJEN|Nomor\s*:|Kepada\s*:|Dari\s*:|Tembusan\s*:|Hal\s*:|Nilai\s*:|SUMMARY)/i.test(l)) || '';
+
+        const summary = getSection('SUMMARY', ['1\\.\\s*FAKTA', 'I\\.\\s*INDIKASI', 'FAKTA\\s*-\\s*FAKTA']);
+        const fakta = getSection('1\\.\\s*FAKTA\\s*-\\s*FAKTA|I\\.\\s*INDIKASI|INDIKASI:', ['2\\.\\s*ANALISA', 'II\\.\\s*ANALISA', 'ANALISA:']);
+        const analisa = getSection('2\\.\\s*ANALISA|II\\.\\s*ANALISA|ANALISA:', ['3\\.\\s*DAMPAK', 'III\\.\\s*DAMPAK', 'DAMPAK:']);
+        const dampak = getSection('3\\.\\s*DAMPAK|III\\.\\s*DAMPAK|DAMPAK:', ['4\\.\\s*UPAYA', 'IV\\.\\s*UPAYA', 'UPAYA:']);
+        const upaya = getSection('4\\.\\s*UPAYA(?:\\s+YANG\\s+SUDAH\\s+DILAKUKAN\\s+BADAN\\s+INTELIJEN\\s+NEGARA)?|IV\\.\\s*UPAYA|UPAYA:', ['5\\.\\s*SARAN\\s+TINDAK', 'V\\.\\s*SARAN\\s+TINDAK', 'SARAN\\s+TINDAK:']);
+        const saran = getSection('5\\.\\s*SARAN\\s+TINDAK|V\\.\\s*SARAN\\s+TINDAK|SARAN\\s+TINDAK:', []);
 
         return {
           nomor: getField('Nomor') || 'LAPINT-   /DE-VI/XII/2026',
           kepada: getField('Kepada') || 'Yth. Deputi-VI BIN',
           dari: getField('Dari') || 'Direktur-65',
           tembusan: getField('Tembusan') || 'Yth. Direktur-61',
-          hal: getField('Hal') || String(fallbackTitle || 'Laporan Intelijen').replace(/\.(txt|md|doc|docx)$/i, ''),
+          hal: getField('Hal') || firstLine || String(fallbackTitle || 'Laporan Intelijen').replace(/\.(txt|md|doc|docx)$/i, ''),
           nilai: getField('Nilai') || 'C-3',
           isu: getField('1\\.\\s*ISU SIBER|ISU SIBER') || 'Ancaman Siber',
           potensi: getField('2\\.\\s*POTENSI ANCAMAN|POTENSI ANCAMAN') || 'Kebocoran Data',
           asal: getField('3\\.\\s*ASAL ANCAMAN|ASAL ANCAMAN') || 'Kerentanan Sistem',
-          indikasi: getSection('I\\.\\s*INDIKASI|INDIKASI:', ['II\\.\\s*ANALISA', 'ANALISA:']) || clean.slice(0, 700),
-          analisa: getSection('II\\.\\s*ANALISA|ANALISA:', ['III\\.\\s*DAMPAK', 'DAMPAK:']) || 'A. Perlu analisa lanjutan berdasarkan perkembangan fakta.',
-          dampak: getSection('III\\.\\s*DAMPAK|DAMPAK:', ['IV\\.\\s*UPAYA', 'UPAYA:']) || 'A. Potensi gangguan operasional atau layanan.',
-          upaya: getSection('IV\\.\\s*UPAYA|UPAYA:', ['V\\.\\s*SARAN TINDAK', 'SARAN TINDAK:']) || 'A. Pemantauan berkelanjutan oleh Deputi-VI BIN.',
-          saran: getSection('V\\.\\s*SARAN TINDAK|SARAN TINDAK:', []) || 'A. Penguatan koordinasi dan SOP respons.'
+          summary,
+          indikasi: fakta || clean.slice(0, 700),
+          analisa: analisa || '- Judgement: Perlu analisa lanjutan berdasarkan perkembangan fakta.',
+          dampak: dampak || '- Dampak Teknis/Langsung: Potensi gangguan operasional atau layanan.',
+          upaya: upaya || '1. Pemantauan berkelanjutan oleh Deputi-VI BIN.\n2. Verifikasi dan analisis lintas sumber.\n3. Koordinasi dan pencatatan arsip.',
+          saran: saran || '- BSSN/Kementerian Terkait: Penguatan koordinasi dan mitigasi teknis.'
         };
       }
 
@@ -2159,12 +2177,170 @@
         return ok;
       }
 
-      // --- Export Genuine Word-Compatible (.doc) matching user DOCX ---
-      document.getElementById('btnDownloadWord').addEventListener('click', () => {
+      // --- Export Genuine Word (.docx) matching user uploaded DOCX format ---
+      async function downloadGenuineDocx(pData) {
+        if (!window.docx) return false;
+        const {
+          Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+          Header, Footer, AlignmentType, BorderStyle, WidthType, HeadingLevel
+        } = window.docx;
+
+        const noBorder = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+        const noBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder, insideHorizontal: noBorder, insideVertical: noBorder };
+        const cellBorders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
+
+        const makeParas = (text) => {
+          return String(text || '-').split(/\n+/).map(line => line.trim()).filter(Boolean).map(line =>
+            new Paragraph({
+              alignment: AlignmentType.JUSTIFIED,
+              spacing: { after: 100, line: 276 },
+              indent: { left: 360 },
+              children: [new TextRun({ text: line, font: 'Arial', size: 22 })]
+            })
+          );
+        };
+
+        const metaRow = (label, val) => new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 22, type: WidthType.PERCENTAGE },
+              borders: cellBorders,
+              children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: label, font: 'Arial', size: 22 })] })]
+            }),
+            new TableCell({
+              width: { size: 4, type: WidthType.PERCENTAGE },
+              borders: cellBorders,
+              children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: ':', font: 'Arial', size: 22 })] })]
+            }),
+            new TableCell({
+              width: { size: 74, type: WidthType.PERCENTAGE },
+              borders: cellBorders,
+              children: [new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: String(val || '-'), font: 'Arial', size: 22 })] })]
+            })
+          ]
+        });
+
+        const secTitle = (roman, title) => new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          spacing: { before: 180, after: 80 },
+          children: [new TextRun({ text: `${roman}  ${title}`, bold: true, font: 'Arial', size: 22 })]
+        });
+
+        const doc = new Document({
+          sections: [{
+            properties: {
+              page: {
+                size: { width: 11906, height: 16838 }, // A4
+                margin: { top: 1134, bottom: 850, left: 1701, right: 1417 } // T=2cm B=1.5cm L=3cm R=2.5cm
+              }
+            },
+            headers: {
+              default: new Header({
+                children: [new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [new TextRun({ text: 'RAHASIA', font: 'Arial', size: 20 })]
+                })]
+              })
+            },
+            footers: {
+              default: new Footer({
+                children: [new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [new TextRun({ text: 'RAHASIA', font: 'Arial', size: 20 })]
+                })]
+              })
+            },
+            children: [
+              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 0 }, children: [new TextRun({ text: 'BADAN INTELIJEN NEGARA', bold: true, font: 'Arial', size: 22 })] }),
+              new Paragraph({
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 280 },
+                border: { bottom: { color: '000000', space: 4, style: BorderStyle.SINGLE, size: 6 } },
+                children: [new TextRun({ text: 'DEPUTI-VI', bold: true, font: 'Arial', size: 22 })]
+              }),
+              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 40 }, children: [new TextRun({ text: 'LAPORAN INTELIJEN', bold: true, font: 'Arial', size: 22 })] }),
+              new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 240 }, children: [new TextRun({ text: `Nomor   : ${pData.nomor}`, font: 'Arial', size: 22 })] }),
+              new Table({
+                width: { size: 92, type: WidthType.PERCENTAGE },
+                alignment: AlignmentType.CENTER,
+                borders: noBorders,
+                rows: [
+                  metaRow('Kepada', pData.kepada),
+                  metaRow('Dari', pData.dari),
+                  metaRow('Tembusan', pData.tembusan),
+                  metaRow('Hal', pData.hal),
+                  metaRow('Nilai', pData.nilai)
+                ]
+              }),
+              new Paragraph({
+                spacing: { before: 120, after: 120 },
+                border: { bottom: { color: '000000', space: 1, style: BorderStyle.SINGLE, size: 12 } },
+                children: [new TextRun({ text: '' })]
+              }),
+              ...(pData.summary ? [secTitle('', 'SUMMARY'), ...makeParas(pData.summary)] : []),
+              secTitle('1.', 'FAKTA - FAKTA'),
+              ...makeParas(pData.indikasi),
+              secTitle('2.', 'ANALISA'),
+              ...makeParas(pData.analisa),
+              secTitle('3.', 'DAMPAK'),
+              ...makeParas(pData.dampak),
+              secTitle('4.', 'UPAYA YANG SUDAH DILAKUKAN BADAN INTELIJEN NEGARA'),
+              ...makeParas(pData.upaya),
+              secTitle('5.', 'SARAN TINDAK'),
+              ...makeParas(pData.saran),
+              new Paragraph({
+                alignment: AlignmentType.JUSTIFIED,
+                spacing: { before: 260, after: 200 },
+                indent: { left: 360 },
+                children: [new TextRun({ text: 'Demikian mohon menjadi periksa dan petunjuk lebih lanjut.', font: 'Arial', size: 22 })]
+              }),
+              new Paragraph({
+                spacing: { before: 60, after: 160 },
+                border: { bottom: { color: '000000', space: 1, style: BorderStyle.SINGLE, size: 12 } },
+                children: [new TextRun({ text: '' })]
+              }),
+              new Paragraph({
+                alignment: AlignmentType.RIGHT,
+                spacing: { before: 120, after: 0 },
+                indent: { right: 480 },
+                children: [new TextRun({ text: 'Autentikasi :', font: 'Arial', size: 22 })]
+              })
+            ]
+          }]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const fileName = sanitizeFilename(`D VI - LAPINTEL ${pData.hal}`, '.docx');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          try { URL.revokeObjectURL(url); } catch (e) {}
+          try { a.remove(); } catch (e) {}
+        }, 12000);
+        return fileName;
+      }
+
+      document.getElementById('btnDownloadWord').addEventListener('click', async () => {
         saveCurrentDocFromInputs();
         const cur = docs.find(d => d.id === activeDocId);
         if (!cur) return;
         const pData = parseLapintel(cur.content, cur.title);
+        try {
+          const docxName = await downloadGenuineDocx(pData);
+          if (docxName) {
+            showToast(`Berhasil mengunduh ${docxName} (format Word asli .docx)!`);
+            return;
+          }
+        } catch (err) {
+          console.warn('Fallback ke .doc:', err);
+        }
+        // Fallback .doc jika CDN docx belum termuat
+
         const docHtml = `
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head>
@@ -2199,15 +2375,16 @@
     <tr><td>Nilai</td><td>:</td><td>${escapeHtml(pData.nilai)}</td></tr>
   </table>
   <hr class="rule" />
-  <h3>I. &nbsp;&nbsp; INDIKASI</h3>
+  ${pData.summary ? `<h3>SUMMARY</h3><div class="sec">${formatSectionHtml(pData.summary)}</div>` : ''}
+  <h3>1. FAKTA - FAKTA</h3>
   <div class="sec">${formatSectionHtml(pData.indikasi)}</div>
-  <h3>II. &nbsp; ANALISA</h3>
+  <h3>2. ANALISA</h3>
   <div class="sec">${formatSectionHtml(pData.analisa)}</div>
-  <h3>III. DAMPAK</h3>
+  <h3>3. DAMPAK</h3>
   <div class="sec">${formatSectionHtml(pData.dampak)}</div>
-  <h3>IV. &nbsp;UPAYA</h3>
+  <h3>4. UPAYA YANG SUDAH DILAKUKAN BADAN INTELIJEN NEGARA</h3>
   <div class="sec">${formatSectionHtml(pData.upaya)}</div>
-  <h3>V. &nbsp; SARAN TINDAK</h3>
+  <h3>5. SARAN TINDAK</h3>
   <div class="sec">${formatSectionHtml(pData.saran)}</div>
   <div class="closing">Demikian mohon menjadi periksa dan petunjuk lebih lanjut.</div>
   <hr class="rule" />
@@ -2240,6 +2417,42 @@
       });
       document.getElementById('btnCloseInfografis').addEventListener('click', () => infoModal.classList.add('hidden'));
       document.getElementById('btnPrintInfografis').addEventListener('click', () => window.print());
+      document.getElementById('btnDownloadPdfInfo').addEventListener('click', async () => {
+        const btn = document.getElementById('btnDownloadPdfInfo');
+        const sheet = document.getElementById('infografisSheet');
+        if (!window.html2canvas || !window.jspdf) {
+          showToast('Library PDF belum siap—gunakan tombol Print → Simpan sebagai PDF.');
+          window.print();
+          return;
+        }
+        const origLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Membuat PDF...';
+        try {
+          const canvas = await window.html2canvas(sheet, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#1b2638',
+            logging: false
+          });
+          const imgData = canvas.toDataURL('image/png');
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+          const pageW = pdf.internal.pageSize.getWidth();
+          const pageH = pdf.internal.pageSize.getHeight();
+          pdf.addImage(imgData, 'PNG', 0, 0, pageW, pageH);
+          const rawTitle = (document.getElementById('infoTitle').textContent || 'LAPORAN INTELIJEN').trim();
+          const pdfName = sanitizeFilename(`D VI - INFOGRAFIS ${rawTitle}`, '.pdf');
+          pdf.save(pdfName);
+          showToast(`Berhasil mengunduh ${pdfName}!`);
+        } catch (err) {
+          showToast('Gagal membuat PDF langsung—membuka dialog Print.');
+          window.print();
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origLabel;
+        }
+      });
 
       document.getElementById('btnDownloadDoc').addEventListener('click', () => {
         saveCurrentDocFromInputs();
@@ -2550,50 +2763,37 @@
             const roman = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][d.getMonth()];
             const srcLines = item.sources.map((sr, idx) => `${idx + 1}. ${sr}`).join('\n');
 
-            const draft = `RAHASIA
-BADAN INTELIJEN NEGARA
-DEPUTI-VI
+            const draft = `${item.title.toUpperCase()}
 
-LAPORAN INTELIJEN
-Nomor : LAPINT-   /DE-VI/${roman}/${d.getFullYear()}
+SUMMARY
+Pada ${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, teridentifikasi isu terkait ${item.title} dalam kategori ${item.category} (${item.scope || 'Dalam Negeri'}). Hasil patroli ${item.scout} menghimpun ${item.sources.length} sumber terbuka terverifikasi yang mengindikasikan adanya potensi risiko terhadap stabilitas keamanan nasional, infrastruktur kritis, atau ekonomi Indonesia. Laporan ini merangkum fakta utama, analisis intelijen, proyeksi dampak, upaya yang sedang berjalan di lingkungan Badan Intelijen Negara (BIN), serta rekomendasi mitigasi lintas instansi yang diperlukan segera. (Target ~100 kata — klik Format LAPINTEL untuk dilengkapi AI).
 
-Kepada   : Yth. Deputi-VI BIN
-Dari     : Direktur-65
-Tembusan : Yth. Direktur-61
-Hal      : ${item.title}
-Nilai    : C-3
-Kategori : ${item.category}
-Sumber   : ${item.scope || 'Dalam Negeri'}
-
-I. INDIKASI
-Pada ${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, diperoleh informasi terkait ${item.title} hasil patroli ${item.scout}. Sehubungan dengan hal tersebut dapat dilaporkan sebagai berikut:
-A. [Fakta utama terverifikasi dari minimal 3 sumber]
-B. [Kronologi dan perkembangan terkini]
-
-SUMBER VERIFIKASI (MIN. 3 SUMBER):
+1. FAKTA - FAKTA
+- Unsur 5W+1H: Pada ${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}, ${item.scout} menemukan pemberitaan terkait ${item.title} dari ${item.sources.length} sumber berbeda. [Uraikan Siapa, Apa, Kapan, Di mana, Mengapa, dan Bagaimana ~100 kata]
+- Detail Teknis/Operasional: [Uraikan detail teknis kerentanan, metode eksploitasi, atau TTP aktor ancaman ~100 kata]
+- Vektor Serangan/Target: [Uraikan vektor serangan, spesifikasi target, atau penyebaran ancaman ~100 kata]
+- Temuan Lanjutan/Konteks: Sumber verifikasi terlampir sebagai berikut:
 ${srcLines}
 
-II. ANALISA
-A. Keterkaitan dengan kategori ancaman: ${item.category}.
-B. [Analisa pola risiko dan proyeksi eskalasi oleh ${analyst.name}]
+2. ANALISA
+- Judgement: Keterkaitan langsung isu ${item.title} dengan kategori ancaman ${item.category} terhadap kerentanan lanskap keamanan Indonesia. [Analisa ${analyst.name}, target ~80 kata]
+- Early Warning: [Skenario terburuk dan risiko langsung bagi instansi, sektor kritis, atau masyarakat Indonesia ~80 kata]
+- Forecasting: [Perkiraan perkembangan ancaman ke depan, modifikasi metode, atau sektor baru yang berpotensi ditargetkan ~80 kata]
 
-III. DAMPAK
-A. [Dampak langsung terhadap stabilitas nasional/keamanan siber]
-B. [Dampak lanjutan yang perlu diwaspadai]
+3. DAMPAK
+- Dampak Teknis/Langsung: [Dampak langsung pada sistem, operasional, atau infrastruktur jika ancaman berhasil dieksploitasi ~80 kata]
+- Dampak Lanjutan/Ekonomi: [Kerugian finansial, kebocoran data/IP, atau gangguan rantai pasok ~80 kata]
+- Dampak Strategis/Sosial: [Dampak terhadap reputasi negara, kepercayaan publik, atau stabilitas keamanan nasional ~80 kata]
 
-IV. UPAYA
-A. Pemantauan berkelanjutan oleh Deputi-VI BIN.
-B. Pencatatan arsip oleh Paul & Dwi, verifikasi akhir oleh Ainin.
+4. UPAYA YANG SUDAH DILAKUKAN BADAN INTELIJEN NEGARA
+1. Melaksanakan patroli sumber terbuka dan pemantauan berkelanjutan oleh tim patroli terhadap perkembangan isu ${item.title}.
+2. Melakukan verifikasi silang minimal 3 sumber berita berbeda serta penyusunan analisis intelijen awal oleh ${analyst.name}.
+3. Mencatat dokumen ke dalam arsip terpadu (Paul & Dwi) serta menyiapkan koordinasi dan pelaporan final melalui Ainin.
 
-V. SARAN TINDAK
-A. [Rekomendasi langkah mitigasi teknis/lintas instansi]
-B. [Penguatan koordinasi dan deteksi dini]
-
-Demikian mohon menjadi periksa dan petunjuk lebih lanjut.
-
-Autentikasi :
-
-RAHASIA`;
+5. SARAN TINDAK
+- BSSN/Kementerian Terkait: [Rekomendasi tindakan taktis/operasional spesifik, misal penerapan zero trust, patroli siber, dan mitigasi teknis]
+- Pengelola Objek Vital Nasional/BUMN: [Saran mitigasi risiko mandiri, audit sistem, dan pembaruan kebijakan keamanan jaringan]
+- Kementerian Komdigi/Publik: [Saran edukasi publik, literasi keamanan siber, atau penguatan regulasi]`;
 
             const newDoc = {
               id: docSeq++,
